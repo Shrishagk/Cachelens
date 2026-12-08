@@ -1,0 +1,5 @@
+short-TTL share | worst drop error (pts) | at cap: truth% vs drop% | hwm mismatches
+share=0.00 reads=1000000 dels=0 expiries=0 caps=20 | worst drop err=+0.0000 pts (truth 12.133%, drop 12.133%, cap 10000 B) | checks=19600000 hwm mismatches=0
+share=0.10 reads=899886 dels=0 expiries=99590 caps=20 | worst drop err=+0.0568 pts (truth 54.300%, drop 54.357%, cap 385855 B) | checks=17597720 hwm mismatches=0
+share=0.30 reads=700094 dels=0 expiries=298396 caps=20 | worst drop err=+0.4624 pts (truth 49.576%, drop 50.039%, cap 405033 B) | checks=13601880 hwm mismatches=0
+share=0.50 reads=500076 dels=0 expiries=497390 caps=20 | worst drop err=+1.3508 pts (truth 43.210%, drop 44.561%, cap 423873 B) | checks=9601720 hwm mismatches=0

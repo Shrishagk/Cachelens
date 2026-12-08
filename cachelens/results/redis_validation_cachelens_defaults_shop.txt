@@ -1,0 +1,10 @@
+
+=== workload: shop   (reads counted: replay 175950, sizer 175950; baseline 0.90 MiB)
+ MiB samples | real Redis | predicted  error | naive  error | evicted  lag_ms errors
+   6       5 |     54.77% |    55.50%  +0.73 |  55.50%  +0.73 |  125989     18      0
+   8       5 |     62.45% |    63.40%  +0.95 |  63.40%  +0.95 |  102336     13      0
+  10       5 |     68.98% |    70.10%  +1.11 |  70.10%  +1.11 |   78748     14      0
+  12       5 |     74.94% |    76.15%  +1.22 |  76.16%  +1.22 |   54348     18      0
+  15       5 |     81.99% |    83.31%  +1.32 |  83.31%  +1.32 |   28419     15      0
+  18       5 |     88.24% |    88.76%  +0.52 |  88.76%  +0.52 |    7718     13      0
+   mean absolute error, samples=5: predicted 0.97 pts (max 1.32), naive 0.98 pts (max 1.32)

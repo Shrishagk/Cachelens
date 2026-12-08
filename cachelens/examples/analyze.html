@@ -1,0 +1,426 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CacheLens report</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
+  --ring: rgba(11,11,11,.10); --s1: #257de0; --s2: #f47230; --good: #006c10; --warn: #b36b00; --bad: #c0282a; --wash: rgba(11,11,11,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --axis: #474747;
+    --ring: rgba(255,255,255,.10); --s1: #338ced; --s2: #e76624; --good: #53c556; --warn: #fbb315; --bad: #eb6263; --wash: rgba(255,255,255,.06);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --axis: #474747;
+  --ring: rgba(255,255,255,.10); --s1: #338ced; --s2: #e76624; --good: #53c556; --warn: #fbb315; --bad: #eb6263; --wash: rgba(255,255,255,.06);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+h1 { font-size: 20px; margin: 0; font-weight: 650; }
+h2 { font-size: 16px; margin: 0 0 4px; font-weight: 650; }
+.sub { color: var(--ink2); font-size: 13px; margin: 2px 0 0; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+.hero { font-size: 56px; line-height: 1.05; font-weight: 650; margin: 8px 0 4px; letter-spacing: -0.02em; }
+.herolabel { color: var(--ink2); font-size: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 16px; }
+.tile { border: 1px solid var(--ring); border-radius: 10px; padding: 12px 14px; }
+.tile .l { color: var(--ink2); font-size: 12.5px; }
+.tile .v { font-size: 22px; font-weight: 600; margin-top: 2px; }
+.tile .n { color: var(--ink2); font-size: 12.5px; margin-top: 2px; }
+.good { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+input[type=number], button, select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 4px 8px; }
+input[type=number] { width: 84px; }
+button { cursor: pointer; } button:hover { background: var(--wash); }
+button[aria-pressed=true] { background: var(--wash); border-color: var(--ink2); font-weight: 600; }
+label { color: var(--ink2); font-size: 13px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink2); margin: 8px 0 0; }
+.legend i { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.chart svg:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; border-radius: 6px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.14); white-space: nowrap; z-index: 2; display: none; }
+.tip .h { color: var(--ink2); margin-bottom: 4px; }
+.tip .r { display: flex; align-items: center; gap: 8px; } .tip .r b { font-weight: 650; } .tip .r span.k { color: var(--ink2); }
+.tip .r i { width: 14px; border-top: 2px solid; display: inline-block; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; } th { color: var(--ink2); font-weight: 500; }
+details summary { cursor: pointer; color: var(--ink2); font-size: 13px; margin-top: 12px; }
+.tablewrap { overflow-x: auto; }
+ul.lim { margin: 8px 0 0; padding-left: 20px; color: var(--ink2); font-size: 13.5px; } ul.lim li { margin: 3px 0; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-size: 13.5px; margin: 8px 0 0; } dt { color: var(--ink2); } dd { margin: 0; }
+@media (max-width: 560px) { .hero { font-size: 40px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>CacheLens</h1><p class="sub" id="subtitle"></p></div>
+    <button id="theme" type="button" aria-label="Switch colour theme">Theme: auto</button>
+  </header>
+  <div id="app"></div>
+</main>
+<script>
+"use strict";
+var DATA = {"tool":"cachelens","version":"0.1.0","mode":"analyze","target":90,"baseline":0,"grid":[2048,4096,8192,16384,32768,65536,131072,262144,524288,1048576,2097152,4194304,8388608,16777216,33554432],"curveCaps":[1199,1216,1233,1250,1268,1285,1304,1322,1340,1359,1378,1398,1417,1437,1457,1478,1498,1519,1541,1562,1584,1606,1629,1652,1675,1698,1722,1746,1771,1796,1821,1846,1872,1899,1925,1952,1980,2007,2036,2064,2093,2122,2152,2182,2213,2244,2276,2307,2340,2373,2406,2440,2474,2509,2544,2579,2616,2652,2690,2727,2766,2804,2844,2884,2924,2965,3007,3049,3092,3135,3179,3223,3269,3314,3361,3408,3456,3504,3554,3603,3654,3705,3757,3810,3863,3917,3972,4028,4085,4142,4200,4259,4319,4379,4441,4503,4566,4630,4695,4761,4828,4895,4964,5034,5104,5176,5249,5322,5397,5473,5549,5627,5706,5786,5867,5950,6033,6118,6203,6290,6379,6468,6559,6651,6744,6839,6935,7032,7131,7231,7332,7435,7539,7645,7752,7861,7971,8083,8196,8311,8428,8546,8666,8788,8911,9036,9163,9291,9421,9553,9687,9823,9961,10101,10243,10386,10532,10680,10829,10981,11135,11292,11450,11611,11773,11939,12106,12276,12448,12623,12800,12979,13161,13346,13533,13723,13915,14110,14308,14509,14713,14919,15128,15340,15556,15774,15995,16219,16447,16678,16912,17149,17389,17633,17881,18131,18386,18644,18905,19170,19439,19712,19988,20269,20553,20841,21133,21430,21731,22035,22344,22658,22976,23298,23625,23956,24292,24633,24978,25329,25684,26044,26409,26780,27156,27536,27923,28314,28711,29114,29523,29937,30357,30782,31214,31652,32096,32546,33003,33466,33935,34411,34894,35383,35879,36383,36893,37410,37935,38467,39007,39554,40109,40671,41242,41820,42407,43002,43605,44216,44837,45465,46103,46750,47406,48071,48745,49429,50122,50825,51538,52261,52994,53737,54491,55255,56030,56816,57613,58421,59240,60071,60914,61768,62635,63513,64404,65308,66224,67152,68094,69049,70018,71000,71996,73006,74030,75068,76121,77189,78272,79369,80483,81612,82756,83917,85094,86288,87498,88725,89970,91232,92511,93809,95125,96459,97812,99184,100575,101986,103416,104867,106338,107829,109342,110876,112431,114008,115607,117228,118873,120540,122231,123945,125684,127447,129234,131047,132885,134749,136639,138556,140499,142470,144468,146495,148549,150633,152746,154888,157061,159264,161498,163763,166060,168389,170751,173146,175575,178037,180535,183067,185635,188239,190879,193556,196271,199024,201816,204646,207517,210428,213379,216372,219407,222485,225605,228770,231979,235232,238532,241878,245270,248711,252199,255737,259324,262961,266649,270390,274182,278028,281928,285882,289892,293958,298081,302262,306502,310801,315161,319581,324064,328609,333218,337892,342632,347438,352311,357253,362264,367345,372497,377722,383020,388393,393841,399365,404966,410647,416407,422247,428170,434176,440266,446441,452703,459053,465492,472021,478642,485355,492163,499066,506066,513165,520363,527661,535063,542568,550178,557895,565720,573655,581702,589861,598135,606524,615032,623658,632406,641277,650271,659392,668641,678020,687530,697174,706953,716869,726924,737120,747459,757943,768575,779355,790287,801371,812612,824010,835568,847288,859172,871223,883444,895835,908401,921142,934063,947164,960449,973921,987582,1001434,1015481,1029724,1044168,1058814,1073665,1088725,1103996,1119481,1135183,1151106,1167252,1183624,1200226,1217061,1234132,1251442,1268996,1286795,1304844,1323147,1341706,1360525,1379608,1398959,1418582,1438480,1458656,1479116,1499863,1520901,1542233,1563865,1585801,1608044,1630599,1653471,1676663,1700181,1724028,1748210,1772731,1797596,1822810,1848378,1874304,1900594,1927252,1954285,1981697,2009493,2037679,2066260,2095243,2124631,2154432,2184651,2215294,2246367,2277876,2309826,2342225,2375078,2408392,2442173,2476428,2511163,2546386,2582103,2618321,2655046,2692287,2730050,2768343,2807173,2846548,2886475,2926962,2968017,3009648,3051862,3094669,3138076,3182092,3226726,3271985,3317879,3364418,3411608,3459461,3507985,3557190,3607084,3657679,3708983,3761007,3813761,3867254,3921498,3976503,4032279,4088837,4146189,4204346,4263318,4323117,4383755,4445243,4507594,4570820,4634932,4699944,4765867,4832715,4900501,4969238,5038939,5109617,5181287,5253962,5327656,5402384,5478161,5555000,5632917,5711926,5792044,5873286,5955668,6039204,6123913,6209810,6296911,6385235,6474797,6565615,6657707,6751091,6845785,6941807,7039176,7137911,7238030,7339554,7442502,7546894,7652750,7760091,7868937,7979311,8091232,8204723,8319806,8436504,8554838,8674832,8796509,8919893,9045007,9171876,9300525,9430978,9563262,9697400,9833420,9971348,10111211,10253035,10396849,10542680,10690556,10840506,10992560,11146747,11303096,11461638,11622404,11785425,11950733,12118359,12288337,12460699,12635478,12812709,12992426,13174663,13359457,13546843,13736857,13929536,14124918,14323040,14523942,14727661,14934238,15143712,15356124,15571516,15789929,16011406,16235989,16463722,16694650,16928816,17166267,17407049,17651208,17898792,18149848,18404426,18662575,18924345,19189786,19458950,19731890,20008659,20289309,20573896],"workloads":[{"label":"churn.csv","format":"csv","sizeModel":"key + value + 0 bytes per item","stats":{"events":837691,"reads":539736,"liveReads":506652,"writes":195167,"deletes":102788,"expired":22689,"flushes":0,"largest":1199,"maxLiveBytes":19974543,"maxLiveItems":30570,"finalLiveBytes":15139128,"finalLiveItems":24512,"affectedReads":159691,"spanSeconds":599.999,"seconds":2.31275,"maxReachable":93.8703,"fillOnMiss":false},"curve":{"peak":[0.225666,0.229001,0.230854,0.232336,0.234374,0.236782,0.242526,0.24512,0.247714,0.250678,0.255495,0.262906,0.266612,0.270688,0.27532,0.28199,0.285695,0.28903,0.293847,0.298665,0.304593,0.309596,0.314413,0.320712,0.328864,0.333867,0.33961,0.348318,0.353321,0.358509,0.362955,0.368143,0.373145,0.379445,0.389264,0.396675,0.40316,0.411683,0.422429,0.43021,0.435954,0.442809,0.447441,0.453185,0.462263,0.470415,0.475232,0.48394,0.492278,0.500986,0.50747,0.514511,0.521366,0.529148,0.536003,0.546378,0.554716,0.562497,0.571946,0.581025,0.589733,0.598811,0.606963,0.616598,0.627344,0.636422,0.646242,0.654209,0.665696,0.673848,0.684594,0.699787,0.711459,0.723131,0.733507,0.744067,0.754258,0.768153,0.778529,0.792054,0.800947,0.811137,0.82281,0.838743,0.850972,0.862829,0.877837,0.892103,0.905628,0.919338,0.931011,0.943054,0.958061,0.973624,0.988261,1.00419,1.01753,1.03365,1.0494,1.06441,1.07923,1.09609,1.11147,1.1274,1.14334,1.16057,1.17817,1.19577,1.213,1.22968,1.24635,1.26451,1.28137,1.30045,1.31953,1.33954,1.36122,1.38142,1.39716,1.41254,1.43107,1.44978,1.46924,1.4898,1.50926,1.5313,1.55317,1.57577,1.60023,1.62246,1.64599,1.66748,1.68916,1.71269,1.73622,1.76234,1.78421,1.80737,1.83386,1.85924,1.88463,1.90704,1.93372,1.96022,1.98375,2.01302,2.04155,2.07268,2.09751,2.12437,2.15142,2.18273,2.20663,2.23776,2.26537,2.29131,2.31984,2.34633,2.37579,2.40451,2.43656,2.46528,2.49844,2.53142,2.5594,2.58978,2.62332,2.65667,2.69317,2.733,2.77117,2.80582,2.84009,2.87678,2.90605,2.93996,2.97608,3.00814,3.0489,3.08243,3.1156,3.15247,3.18915,3.2288,3.27049,3.30977,3.34942,3.39203,3.43242,3.47207,3.51172,3.5534,3.59472,3.63233,3.67809,3.72256,3.76629,3.80927,3.8517,3.89505,3.94063,3.98621,4.03049,4.08088,4.12127,4.17056,4.22021,4.27172,4.31896,4.37121,4.42235,4.46793,4.51647,4.56742,4.61855,4.67099,4.72898,4.78549,4.83848,4.89109,4.94279,4.998,5.04969,5.10101,5.16178,5.22478,5.28314,5.34298,5.39857,5.45989,5.51788,5.5755,5.63702,5.69538,5.76115,5.81877,5.88362,5.94216,5.9996,6.05481,6.11688,6.17987,6.24416,6.30938,6.3746,6.44556,6.51096,6.57507,6.63565,6.69994,6.75979,6.82556,6.89689,6.96452,7.03455,7.10403,7.17332,7.24354,7.3095,7.37972,7.44994,7.51793,7.58297,7.65411,7.72618,7.80085,7.87218,7.94648,8.02374,8.09877,8.17344,8.24774,8.32166,8.39484,8.47044,8.54584,8.62329,8.70611,8.783,8.85414,8.93196,9.01033,9.09167,9.16911,9.24952,9.33067,9.40682,9.48612,9.56338,9.63805,9.72031,9.79849,9.88057,9.95709,10.039,10.1181,10.1983,10.2824,10.3632,10.4418,10.5279,10.613,10.6969,10.7727,10.8542,10.94,11.0237,11.1121,11.1934,11.2814,11.3624,11.4547,11.5469,11.6299,11.7243,11.8174,11.8982,11.9907,12.0772,12.171,12.2612,12.3475,12.4376,12.5241,12.6138,12.706,12.8005,12.892,12.9884,13.0821,13.1727,13.2702,13.3593,13.4512,13.557,13.65,13.7489,13.8401,13.9333,14.0241,14.1234,14.219,14.3164,14.4158,14.5121,14.6081,14.7144,14.8208,14.9178,15.0188,15.1272,15.2284,15.3323,15.4314,15.5248,15.6325,15.7449,15.8455,15.9489,16.0545,16.1573,16.2646,16.3713,16.4758,16.5892,16.6961,16.7995,16.9042,17.0167,17.1282,17.2369,17.3422,17.4487,17.5577,17.6694,17.7835,17.8926,17.9977,18.1103,18.2267,18.341,18.4546,18.5783,18.6971,18.8118,18.9267,19.0399,19.1594,19.2752,19.3982,19.5283,19.6505,19.7643,19.8758,19.9933,20.1193,20.2425,20.3609,20.4871,20.6075,20.7307,20.8567,20.9804,21.0992,21.2304,21.3538,21.4786,21.6069,21.7341,21.8635,21.9891,22.1132,22.244,22.3752,22.5058,22.6275,22.7552,22.8821,23.0148,23.1476,23.284,23.415,23.5417,23.6753,23.8155,23.9625,24.0947,24.2204,24.3639,24.504,24.6441,24.7873,24.9298,25.0652,25.2158,25.3513,25.4832,25.616,25.7448,25.8882,26.0412,26.1928,26.3429,26.4848,26.6297,26.7748,26.9254,27.0743,27.2248,27.376,27.5218,27.6754,27.8197,27.9753,28.1304,28.2812,28.4276,28.5877,28.7531,28.903,29.0566,29.225,29.3783,29.5515,29.7099,29.8718,30.0397,30.2003,30.3593,30.5246,30.6928,30.8464,31.0074,31.1662,31.3266,31.4898,31.6577,31.8276,31.9916,32.1652,32.334,32.504,32.6788,32.8411,33.0247,33.189,33.3741,33.5408,33.7165,33.8921,34.0685,34.2429,34.4166,34.5934,34.775,34.9491,35.1274,35.3,35.4822,35.6615,35.8431,36.0263,36.2153,36.4056,36.579,36.7739,36.9575,37.145,37.3333,37.525,37.707,37.9032,38.0951,38.2806,38.4649,38.6589,38.8455,39.0335,39.2227,39.4178,39.6114,39.8143,40.011,40.1971,40.3864,40.5878,40.7855,40.9771,41.1827,41.3834,41.5818,41.7867,41.9859,42.1799,42.3961,42.6069,42.7981,43.0034,43.2069,43.4184,43.6215,43.8244,44.0404,44.2552,44.4697,44.6744,44.8816,45.1048,45.3248,45.5376,45.7463,45.9654,46.1739,46.3819,46.6026,46.8329,47.0549,47.2627,47.4821,47.6989,47.9099,48.1304,48.3505,48.575,48.7835,48.998,49.22,49.444,49.6596,49.8714,50.0817,50.3029,50.5253,50.7481,50.9686,51.1948,51.4209,51.6497,51.8776,52.1045,52.33,52.5583,52.7927,53.0081,53.2097,53.4311,53.6349,53.8408,54.0566,54.2908,54.502,54.726,54.9404,55.1438,55.3567,55.5788,55.7815,55.9826,56.1949,56.397,56.6019,56.8074,57.0142,57.2067,57.3982,57.5995,57.7944,57.9883,58.1855,58.3587,58.5447,58.7346,58.9162,59.1074,59.3031,59.4856,59.6816,59.868,60.0573,60.2446,60.4321,60.6811,61.0715,61.4708,61.8602,62.2441,62.6236,62.9973,63.4012,63.7845,64.181,64.5716,64.9642,65.3575,65.752,66.1509,66.5444,66.939,67.3325,67.7307,68.1357,68.5593,68.9656,69.3848,69.7962,70.2103,70.6375,71.0494,71.4753,71.9037,72.3413,72.7741,73.2197,73.6725,74.1133,74.5583,75.0161,75.4778,75.9379,76.3936,76.855,77.3263,77.7867,78.2403,78.7172,79.1948,79.6639,80.1138,80.5668,81.0311,81.4874,81.9569,82.417,82.9007,83.3795,83.8688,84.3442,84.8355,85.3217,85.7956,86.2924,86.7717,87.2449,87.6986,88.1796,88.6506,89.1208,89.6007,90.079,90.5402,90.9941,91.4399,91.8827,92.3068,92.6949,93.0733,93.4164,93.7086,93.8703,93.8703,93.8703],"now":[0.225666,0.229001,0.230854,0.232336,0.234374,0.236782,0.242526,0.24512,0.247714,0.250678,0.255495,0.262906,0.266612,0.270688,0.27532,0.28199,0.285695,0.28903,0.293847,0.298665,0.304593,0.309596,0.314413,0.320712,0.328864,0.333867,0.33961,0.348318,0.353321,0.358509,0.362955,0.368143,0.373145,0.379445,0.389264,0.396675,0.40316,0.411683,0.422429,0.43021,0.435954,0.442809,0.447441,0.453185,0.462263,0.470415,0.475232,0.48394,0.492278,0.500986,0.50747,0.514511,0.521366,0.529148,0.536003,0.546378,0.554716,0.562497,0.571946,0.581025,0.589733,0.598811,0.606963,0.616598,0.627344,0.636422,0.646242,0.654209,0.665696,0.673848,0.684594,0.699787,0.711459,0.723131,0.733507,0.744253,0.754443,0.768339,0.778714,0.792239,0.801132,0.811323,0.822995,0.838929,0.851342,0.8632,0.878207,0.892473,0.905998,0.919709,0.931381,0.943239,0.958061,0.973624,0.988261,1.00419,1.01753,1.03365,1.0494,1.06441,1.07923,1.09609,1.11147,1.1274,1.14334,1.16057,1.17817,1.19577,1.213,1.22968,1.24635,1.26451,1.28137,1.30045,1.31953,1.33954,1.36122,1.38142,1.39716,1.41254,1.43107,1.44978,1.46942,1.48999,1.50944,1.53149,1.55335,1.57596,1.60041,1.62265,1.64636,1.66785,1.68934,1.71287,1.7364,1.76253,1.78439,1.80755,1.83404,1.85943,1.88481,1.90723,1.93391,1.9604,1.98375,2.01302,2.04155,2.07268,2.09751,2.12437,2.15142,2.18273,2.20663,2.23776,2.26537,2.29131,2.31984,2.34633,2.37579,2.40451,2.43656,2.46528,2.49844,2.53142,2.5594,2.58978,2.6235,2.65685,2.69335,2.73337,2.77135,2.806,2.84009,2.87678,2.90605,2.93996,2.97608,3.00814,3.0489,3.08243,3.1156,3.15247,3.18934,3.2288,3.27067,3.30995,3.3496,3.39221,3.43242,3.47207,3.51172,3.55359,3.59491,3.63289,3.67847,3.72293,3.76647,3.80927,3.85188,3.89524,3.94063,3.98621,4.03049,4.08088,4.12127,4.17056,4.2204,4.27227,4.31933,4.37177,4.42272,4.4683,4.51665,4.5676,4.61855,4.67117,4.72916,4.78567,4.83866,4.89128,4.94316,4.99855,5.05006,5.10157,5.16215,5.22496,5.28332,5.34317,5.39894,5.45989,5.51807,5.57569,5.63739,5.69593,5.76189,5.81951,5.88399,5.94253,5.9996,6.05481,6.11706,6.18043,6.24435,6.30957,6.3746,6.44556,6.51096,6.57544,6.63565,6.70013,6.75979,6.82593,6.89689,6.9647,7.03474,7.10403,7.17351,7.2441,7.30987,7.3799,7.44994,7.51793,7.58315,7.65411,7.72637,7.80122,7.87218,7.94685,8.02429,8.09877,8.17381,8.24792,8.32185,8.39503,8.47081,8.54603,8.62348,8.70611,8.78318,8.85414,8.93196,9.01033,9.09185,9.1693,9.24952,9.33086,9.40738,9.48612,9.56338,9.63805,9.72049,9.79849,9.88076,9.95709,10.0392,10.1183,10.1987,10.2826,10.3634,10.4418,10.5283,10.613,10.6973,10.7729,10.8542,10.9402,11.0245,11.1123,11.1936,11.2818,11.3628,11.4549,11.5469,11.6299,11.7244,11.8176,11.8982,11.9909,12.0778,12.1711,12.2619,12.3475,12.4377,12.5243,12.6139,12.7064,12.8005,12.892,12.9888,13.0821,13.1729,13.2706,13.3595,13.4512,13.5572,13.65,13.7491,13.8401,13.9335,14.0243,14.1236,14.219,14.3168,14.4158,14.5121,14.6083,14.7144,14.8213,14.918,15.0188,15.1278,15.2284,15.3323,15.4316,15.5252,15.6326,15.7451,15.8457,15.9491,16.0549,16.1573,16.2646,16.3715,16.4764,16.5898,16.6961,16.7997,16.9044,17.0167,17.1286,17.2371,17.3422,17.4487,17.5577,17.6694,17.7837,17.8926,17.9979,18.1103,18.2267,18.341,18.4548,18.5783,18.6971,18.8118,18.9267,19.04,19.1596,19.2752,19.3982,19.5283,19.6505,19.7647,19.876,19.9933,20.1197,20.2427,20.3609,20.4874,20.6075,20.7311,20.8567,20.981,21.0994,21.2306,21.3538,21.4788,21.6069,21.7345,21.8638,21.9893,22.1134,22.2442,22.3756,22.506,22.6275,22.7552,22.8827,23.0148,23.1476,23.2843,23.415,23.5417,23.6753,23.8157,23.9626,24.0947,24.2204,24.3639,24.504,24.6441,24.7875,24.93,25.0652,25.216,25.3513,25.4836,25.6162,25.745,25.8884,26.0412,26.193,26.3431,26.4852,26.6299,26.7748,26.9256,27.0745,27.2248,27.3762,27.522,27.6754,27.8197,27.9755,28.1306,28.2812,28.428,28.5877,28.7535,28.903,29.0568,29.2252,29.3784,29.5517,29.7101,29.872,30.0399,30.2005,30.3593,30.5246,30.6928,30.8466,31.0078,31.1662,31.3266,31.49,31.6579,31.8276,31.9918,32.1654,32.334,32.5044,32.6788,32.8414,33.0247,33.189,33.3743,33.5408,33.7165,33.8923,34.0685,34.2429,34.4166,34.5934,34.775,34.9493,35.1274,35.3006,35.4823,35.6617,35.8431,36.0265,36.2153,36.4058,36.579,36.7739,36.9577,37.145,37.3334,37.525,37.707,37.9033,38.0953,38.2808,38.4649,38.6591,38.8455,39.0335,39.2231,39.4178,39.6114,39.8145,40.0112,40.1972,40.3864,40.5878,40.7857,40.9773,41.1827,41.3838,41.5818,41.7867,41.9859,42.1801,42.3963,42.6071,42.7987,43.0045,43.2091,43.4205,43.6256,43.8292,44.0465,44.2624,44.4786,44.6861,44.8942,45.1185,45.3407,45.5558,45.7674,45.9893,46.2013,46.4116,46.6365,46.8707,47.0975,47.3083,47.5323,47.7513,47.9672,48.195,48.4198,48.6499,48.8639,49.087,49.3145,49.5464,49.7717,49.9894,50.2107,50.4436,50.6772,50.9117,51.145,51.3846,51.6249,51.8744,52.1236,52.3723,52.6246,52.8784,53.1502,53.4132,53.6609,53.9323,54.1926,54.4594,54.7392,55.043,55.3289,55.6337,55.9364,56.2308,56.535,56.8487,57.1546,57.4685,57.7883,58.1017,58.4291,58.7517,59.0796,59.409,59.747,60.0901,60.4273,60.7669,61.1077,61.4445,61.8104,62.1774,62.5256,62.897,63.2878,63.6683,64.0693,64.4715,64.8847,65.2971,65.7221,66.1649,66.602,67.0691,67.5056,67.9404,68.379,68.8231,69.2746,69.7228,70.1769,70.6203,71.0814,71.532,71.9917,72.4299,72.8817,73.3305,73.7944,74.2654,74.7345,75.2121,75.6789,76.1546,76.6173,77.0679,77.526,77.9881,78.4622,78.939,79.4209,79.885,80.3667,80.8321,81.2909,81.7759,82.2534,82.7254,83.2229,83.702,84.1693,84.6447,85.1036,85.5672,86.0261,86.4786,86.936,87.4063,87.8491,88.3037,88.7447,89.1984,89.6453,90.0809,90.4866,90.895,91.283,91.6209,91.9251,92.1171,92.2901,92.4541,92.6119,92.7357,92.8452,92.9554,93.0594,93.1648,93.2608,93.3523,93.4322,93.5116,93.5845,93.6549,93.7123,93.7668,93.8159,93.8529,93.8703,93.8703,93.8703]},"table":[{"cap":2048,"peak":0.42632,"now":0.42632},{"cap":4096,"peak":0.907851,"now":0.908222},{"cap":8192,"peak":1.83312,"now":1.8333},{"cap":16384,"peak":3.42038,"now":3.42038},{"cap":32768,"peak":5.97199,"now":5.97199},{"cap":65536,"peak":9.50891,"now":9.50891},{"cap":131072,"peak":13.841,"now":13.841},{"cap":262144,"peak":19.1331,"now":19.1334},{"cap":524288,"peak":25.5525,"now":25.5529},{"cap":1048576,"peak":33.4276,"now":33.4276},{"cap":2097152,"peak":42.8126,"now":42.813},{"cap":4194304,"peak":53.5994,"now":54.147},{"cap":8388608,"peak":66.385,"now":72.6996},{"cap":16777216,"peak":88.8164,"now":92.9916},{"cap":33554432,"peak":93.8703,"now":93.8703}],"gap":{"maxPts":7.31395,"atCap":12331202,"peakHit":78.3609,"nowHit":85.6748,"affectedPct":29.5869},"rec":{"target":90,"reachable":true,"exact":17367808,"shortcut":14089856,"tested":33554432,"hitIfShortcutSized":82.814},"gen":{"ended":170655,"endedUnread":122219,"endedBytes":131428957,"endedUnreadBytes":96983755,"total":195167,"alive":24512}}]};
+(function () {
+  var NS = "http://www.w3.org/2000/svg", MIB = 1048576;
+  var W = DATA.workloads, base = DATA.baseline || 0, mode = DATA.mode;
+  var app = document.getElementById("app");
+
+  // ---------- helpers ----------
+  function h(tag, props, kids) {
+    var e = document.createElement(tag), k;
+    for (k in (props || {})) { if (k === "text") e.textContent = props[k]; else if (k === "cls") e.className = props[k]; else e.setAttribute(k, props[k]); }
+    (kids || []).forEach(function (c) { if (c != null) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function s(tag, attrs, parent) { var e = document.createElementNS(NS, tag), k; for (k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+  function bytes(b) {
+    var u = ["B", "KiB", "MiB", "GiB", "TiB"], i = 0, a = Math.abs(b);
+    while (a >= 1024 && i < 4) { a /= 1024; i++; }
+    var v = b / Math.pow(1024, i);
+    return (i === 0 ? v.toFixed(0) : Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2)) + " " + u[i];
+  }
+  function num(n) { return Math.round(n).toLocaleString("en-US"); }
+  function pct(v, d) { return v.toFixed(d == null ? 2 : d) + "%"; }
+  function mem(cap) { return bytes(cap + base); }
+  var ser = [ "var(--s1)", "var(--s2)" ];
+
+  // smallest capacity whose curve value reaches `target` (interpolated between curve points)
+  function fromCurve(ys, target) {
+    var c = DATA.curveCaps;
+    for (var i = 0; i < ys.length; i++) if (ys[i] >= target) {
+      if (i === 0) return c[0];
+      var f = ys[i] === ys[i - 1] ? 1 : (target - ys[i - 1]) / (ys[i] - ys[i - 1]);
+      return c[i - 1] + f * (c[i] - c[i - 1]);
+    }
+    return null;
+  }
+  function hitAt(ys, cap) {
+    var c = DATA.curveCaps; if (cap <= c[0]) return ys[0]; if (cap >= c[c.length - 1]) return ys[ys.length - 1];
+    var lo = 0, hi = c.length - 1; while (hi - lo > 1) { var m = (lo + hi) >> 1; if (c[m] <= cap) lo = m; else hi = m; }
+    var f = (cap - c[lo]) / (c[hi] - c[lo]); return ys[lo] + f * (ys[hi] - ys[lo]);
+  }
+
+  // ---------- line chart with crosshair, tooltip, keyboard ----------
+  // cfg: series [{name, color, dash, y[]}], xs[], yMax, yFmt, vlines [{x,label}], hlines [{y,label}], markers [{x}], tipRows(i)->[{name,color,dash,val}], label
+  function chart(host, cfg) {
+    host.innerHTML = "";
+    var width = Math.max(300, host.clientWidth || 800), height = cfg.height || 340;
+    var m = { l: 46, r: width > 620 ? 118 : 14, t: 14, b: 38 };
+    var svg = s("svg", { viewBox: "0 0 " + width + " " + height, role: "img", tabindex: 0, "aria-label": cfg.label }, host);
+    var xs = cfg.xs, n = xs.length, log = cfg.log;
+    var x0 = log ? Math.log(xs[0]) : xs[0], x1 = log ? Math.log(xs[n - 1]) : xs[n - 1];
+    function X(v) { return m.l + ((log ? Math.log(v) : v) - x0) / (x1 - x0) * (width - m.l - m.r); }
+    function Y(v) { return height - m.b - v / cfg.yMax * (height - m.t - m.b); }
+    var i, g;
+    // y grid
+    for (i = 0; i <= 4; i++) {
+      var yv = cfg.yMax * i / 4, yy = Y(yv);
+      s("line", { x1: m.l, x2: width - m.r, y1: yy, y2: yy, style: "stroke:var(" + (i === 0 ? "--axis" : "--grid") + ");stroke-width:1" }, svg);
+      var t = s("text", { x: m.l - 8, y: yy + 4, "text-anchor": "end", style: "fill:var(--ink2);font-size:11.5px;font-variant-numeric:tabular-nums" }, svg); t.textContent = cfg.yFmt(yv);
+    }
+    // x ticks
+    var ticks = [], lo = xs[0] + base, hi = xs[n - 1] + base;
+    if (log) { for (var p = Math.floor(Math.log2(Math.max(lo, 1))); Math.pow(2, p) <= hi; p++) if (Math.pow(2, p) >= lo) ticks.push(Math.pow(2, p) - base); }
+    else { var step = Math.pow(10, Math.floor(Math.log10((hi - lo) / 5))), r = (hi - lo) / 5 / step; step *= r > 5 ? 10 : r > 2 ? 5 : r > 1 ? 2 : 1; for (var v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v - base); }
+    var every = Math.ceil(ticks.length / Math.max(2, Math.floor((width - m.l - m.r) / 64)));
+    ticks.forEach(function (tk, j) {
+      if (tk < xs[0] || tk > xs[n - 1] || j % every) return;
+      var tt = s("text", { x: X(tk), y: height - m.b + 16, "text-anchor": "middle", style: "fill:var(--ink2);font-size:11.5px" }, svg); tt.textContent = bytes(tk + base);
+    });
+    var xt = s("text", { x: m.l + (width - m.l - m.r) / 2, y: height - 4, "text-anchor": "middle", style: "fill:var(--ink2);font-size:12px" }, svg);
+    xt.textContent = (base ? "Redis maxmemory" : "Cache capacity") + (log ? " (log scale)" : "");
+    // reference lines
+    (cfg.hlines || []).forEach(function (hl) {
+      s("line", { x1: m.l, x2: width - m.r, y1: Y(hl.y), y2: Y(hl.y), style: "stroke:var(--ink2);stroke-width:1;stroke-dasharray:2 4" }, svg);
+      var lt = s("text", { x: m.l + 4, y: Y(hl.y) - 5, style: "fill:var(--ink2);font-size:11.5px" }, svg); lt.textContent = hl.label;
+    });
+    (cfg.vlines || []).forEach(function (vl) {
+      if (vl.x < xs[0] || vl.x > xs[n - 1]) return;
+      s("line", { x1: X(vl.x), x2: X(vl.x), y1: m.t, y2: height - m.b, style: "stroke:" + (vl.color || "var(--ink2)") + ";stroke-width:1.5;stroke-dasharray:4 3" }, svg);
+      var vt = s("text", { x: X(vl.x) + 5, y: m.t + 12, style: "fill:var(--ink);font-size:11.5px;font-weight:600" }, svg); vt.textContent = vl.label;
+    });
+    // series
+    cfg.series.forEach(function (se) {
+      var d = ""; for (i = 0; i < n; i++) d += (i ? "L" : "M") + X(xs[i]).toFixed(1) + " " + Y(se.y[i]).toFixed(1);
+      s("path", { d: d, fill: "none", style: "stroke:" + se.color + ";stroke-width:2;stroke-linejoin:round;stroke-linecap:round" + (se.dash ? ";stroke-dasharray:6 4" : "") }, svg);
+    });
+    // grid-size markers on the first series
+    (cfg.markers || []).forEach(function (mk) {
+      if (mk.x < xs[0] || mk.x > xs[n - 1]) return;
+      cfg.series.forEach(function (se) {
+        if (se.noMarkers) return;
+        s("circle", { cx: X(mk.x), cy: Y(hitAtSeries(se, mk.x)), r: 4, style: "fill:" + se.color + ";stroke:var(--surface);stroke-width:2" }, svg);
+      });
+    });
+    function hitAtSeries(se, cap) { return hitAt(se.y, cap); }
+    // direct labels at the right edge, only when they do not collide; the legend always carries identity
+    if (m.r > 100 && cfg.series.length <= 4) {
+      var ends = cfg.series.map(function (se) { return Y(se.y[n - 1]); }), ok = true;
+      for (i = 1; i < ends.length; i++) for (var j = 0; j < i; j++) if (Math.abs(ends[i] - ends[j]) < 15) ok = false;
+      if (ok) cfg.series.forEach(function (se, k) {
+        if (se.short === "") return;
+        var lt = s("text", { x: width - m.r + 8, y: ends[k] + 4, style: "fill:var(--ink);font-size:12px" }, svg); lt.textContent = se.short || se.name;
+      });
+    }
+    // hover layer
+    var cross = s("line", { y1: m.t, y2: height - m.b, style: "stroke:var(--ink2);stroke-width:1;display:none" }, svg), dots = cfg.series.map(function (se) {
+      return s("circle", { r: 4.5, style: "display:none;fill:" + se.color + ";stroke:var(--surface);stroke-width:2" }, svg);
+    });
+    var tip = h("div", { cls: "tip", role: "status" }); host.appendChild(tip);
+    var cur = -1;
+    function show(idx) {
+      cur = Math.max(0, Math.min(n - 1, idx));
+      var px = X(xs[cur]); cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.style.display = "";
+      cfg.series.forEach(function (se, k) { dots[k].setAttribute("cx", px); dots[k].setAttribute("cy", Y(se.y[cur])); dots[k].style.display = ""; });
+      tip.innerHTML = ""; tip.appendChild(h("div", { cls: "h", text: bytes(xs[cur] + base) + (base ? " maxmemory" : " of cache") }));
+      cfg.tipRows(cur).forEach(function (row) {
+        var line = h("i"); line.style.borderTopColor = row.color; if (row.dash) line.style.borderTopStyle = "dashed";
+        tip.appendChild(h("div", { cls: "r" }, [line, h("b", { text: row.val }), h("span", { cls: "k", text: row.name })]));
+      });
+      tip.style.display = "block";
+      var scale = host.clientWidth / width, tx = px * scale + 14, tw = tip.offsetWidth;
+      if (tx + tw > host.clientWidth) tx = px * scale - tw - 14;
+      tip.style.left = Math.max(0, tx) + "px"; tip.style.top = "24px";
+    }
+    function hide() { cross.style.display = "none"; dots.forEach(function (d) { d.style.display = "none"; }); tip.style.display = "none"; }
+    function idxAt(clientX) {
+      var rect = svg.getBoundingClientRect(), px = (clientX - rect.left) * width / rect.width, best = 0, bd = 1e18;
+      for (var q = 0; q < n; q++) { var dd = Math.abs(X(xs[q]) - px); if (dd < bd) { bd = dd; best = q; } }
+      return best;
+    }
+    svg.addEventListener("pointermove", function (e) { show(idxAt(e.clientX)); });
+    svg.addEventListener("pointerleave", hide);
+    svg.addEventListener("blur", hide);
+    svg.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight") { show((cur < 0 ? 0 : cur) + (e.shiftKey ? 10 : 2)); e.preventDefault(); }
+      else if (e.key === "ArrowLeft") { show((cur < 0 ? n - 1 : cur) - (e.shiftKey ? 10 : 2)); e.preventDefault(); }
+      else if (e.key === "Escape") hide();
+    });
+  }
+
+  function legend(items) {
+    var d = h("div", { cls: "legend" });
+    items.forEach(function (it) { var i = h("i"); i.style.borderTopColor = it.color; if (it.dash) i.style.borderTopStyle = "dashed"; d.appendChild(h("span", {}, [i, it.name])); });
+    return d;
+  }
+  function tile(label, value, note, cls) { return h("div", { cls: "tile" }, [h("div", { cls: "l", text: label }), h("div", { cls: "v " + (cls || ""), text: value }), note ? h("div", { cls: "n", text: note }) : null]); }
+  function table(head, rows) {
+    var t = h("table"), tr = h("tr"); head.forEach(function (c) { tr.appendChild(h("th", { text: c })); }); t.appendChild(h("thead", {}, [tr]));
+    var tb = h("tbody"); rows.forEach(function (r) { var q = h("tr"); r.forEach(function (c) { q.appendChild(h("td", { text: c })); }); tb.appendChild(q); }); t.appendChild(tb);
+    return h("div", { cls: "tablewrap" }, [t]);
+  }
+
+  // ---------- sections ----------
+  var state = { log: true, shortcut: false, target: DATA.target != null ? DATA.target : 95 };
+  var redraw = [], resizers = [];
+
+  function heroSection() {
+    var card = h("section", { cls: "card" }), out = h("div"); card.appendChild(out);
+    function draw() {
+      var hadFocus = document.activeElement && document.activeElement.id === "target";
+      out.innerHTML = "";
+      var t = state.target;
+      if (mode === "validate" && DATA.validation) {
+        var v = DATA.validation, bad = 0, bn = 0, checks = 0, over = 0;
+        v.caps.forEach(function (c) { if (!c.belowLargest) { bad += c.badPeak; bn += c.badNow; over += c.nowOverstates; checks += v.liveReads; } });
+        out.appendChild(h("div", { cls: "herolabel", text: "Peak distance vs a real LRU cache simulated at " + v.caps.length + " sizes" }));
+        out.appendChild(h("div", { cls: "hero " + (bad ? "bad" : "good"), text: (bad ? "✗ " : "✓ ") + num(bad) + " wrong" }));
+        out.appendChild(h("div", { cls: "herolabel", text: (bad ? "Mismatch: peak distance disagrees with the brute-force simulation." : "of " + num(checks) + " read-by-read comparisons. Peak distance matched brute force every time.") }));
+        var brute = Math.max(0, v.secWithBrute - v.secOnePass);
+        out.appendChild(h("div", { cls: "tiles" }, [
+          tile("Shortcut wrong", num(bn), num(over) + " of them said hit where the real cache missed", bn ? "warn" : ""),
+          tile("One pass, every size", v.secOnePass.toFixed(2) + " s", num(v.events) + " events"),
+          tile("Brute force, " + v.caps.length + " sizes", brute.toFixed(2) + " s", v.secOnePass > 0 ? (brute / v.secOnePass).toFixed(1) + "x the one pass; grows with each size" : "")
+        ]));
+        return;
+      }
+      var ctl = h("div", { cls: "row" });
+      var inp = h("input", { type: "number", min: "1", max: "100", step: "0.5", value: String(t), id: "target", "aria-label": "Target hit rate in percent" });
+      inp.addEventListener("input", function () { var v = parseFloat(inp.value); if (v > 0 && v <= 100) { state.target = v; redraw.forEach(function (f) { f(); }); } });
+      if (mode === "compare") {
+        var a = W[0], b = W[1], pa = need(a, t, false), pb = need(b, t, false);
+        out.appendChild(h("div", { cls: "herolabel", text: "Memory needed for the target hit rate" }));
+        if (pa != null && pb != null) {
+          var d = pb - pa;
+          out.appendChild(h("div", { cls: "hero", text: (d >= 0 ? "+" : "−") + bytes(Math.abs(d)) }));
+          out.appendChild(h("div", { cls: "herolabel", text: b.label + " needs " + (pa ? Math.abs(100 * d / pa).toFixed(0) + "% " : "") + (d >= 0 ? "more" : "less") + " memory than " + a.label + " for a " + t + "% hit rate." }));
+        } else {
+          out.appendChild(h("div", { cls: "hero", text: "Not reachable" }));
+          out.appendChild(h("div", { cls: "herolabel", text: (pa == null ? a.label : b.label) + " cannot reach " + t + "% at any size (its best possible hit rate is " + pct(pa == null ? a.stats.maxReachable : b.stats.maxReachable, 1) + ")." }));
+        }
+        ctl.appendChild(h("label", { "for": "target", text: "Target hit rate" })); ctl.appendChild(inp); ctl.appendChild(h("span", { cls: "sub", text: "%" }));
+        out.appendChild(h("div", { style: "margin-top:12px" }, [ctl]));
+        out.appendChild(h("div", { cls: "tiles" }, W.map(function (w, k) {
+          var p = need(w, t, false);
+          return tile(w.label, p == null ? "not reachable" : bytes(p + base), "best possible " + pct(w.stats.maxReachable, 1) + " · " + num(w.stats.reads) + " reads");
+        })));
+        return;
+      }
+      var w = W[0], exact = need(w, t, false), sc = need(w, t, true);
+      var approx = !(DATA.target != null && Math.abs(DATA.target - t) < 1e-9 && w.rec);
+      out.appendChild(h("div", { cls: "herolabel", text: "Smallest cache that reaches the target hit rate" }));
+      out.appendChild(h("div", { cls: "hero", text: exact == null ? "Not reachable" : (approx ? "≈ " : "") + bytes(exact + base) }));
+      ctl.appendChild(h("label", { "for": "target", text: "Target hit rate" })); ctl.appendChild(inp); ctl.appendChild(h("span", { cls: "sub", text: "%" }));
+      if (exact == null) out.appendChild(h("div", { cls: "herolabel", text: "No size gets there: reads of keys that are not live always miss, so the best possible hit rate is " + pct(w.stats.maxReachable, 1) + "." }));
+      else if (approx) out.appendChild(h("div", { cls: "herolabel", text: "Worked out in your browser from the curve below (within about 1%); run the CLI with --target for the exact figure." }));
+      out.appendChild(h("div", { style: "margin-top:12px" }, [ctl]));
+      var tiles = h("div", { cls: "tiles" });
+      if (exact != null && sc != null) {
+        var real = hitAt(w.curve.peak, sc), differs = sc < exact * 0.995;
+        tiles.appendChild(tile("The shortcut would say", bytes(sc + base), differs ? "that size really gives " + pct(real, 2) + ", not " + t + "%" : "same as the exact answer", differs ? "warn" : "good"));
+      }
+      var tested = null; w.table.forEach(function (r) { if (tested == null && r.peak >= t) tested = r.cap; });
+      tiles.appendChild(tile("Smallest size on the table below", tested == null ? "none reaches it" : bytes(tested + base), "from the sizes tested in this report"));
+      tiles.appendChild(tile("Best possible hit rate", pct(w.stats.maxReachable, 2), pct(100 - w.stats.maxReachable, 1) + " of reads are of keys that were never live, deleted or expired"));
+      out.appendChild(tiles);
+    }
+    redraw.push(function () { var f = document.activeElement && document.activeElement.id === "target"; draw(); if (f) { var n = document.getElementById("target"); if (n) n.focus(); } }); draw();
+    return card;
+  }
+  function need(w, t, shortcut) {
+    if (w.rec && DATA.target != null && Math.abs(DATA.target - t) < 1e-9) { var v = shortcut ? w.rec.shortcut : w.rec.exact; return v; }
+    return fromCurve(shortcut ? w.curve.now : w.curve.peak, t);
+  }
+
+  function curveSection() {
+    var card = h("section", { cls: "card" });
+    var head = h("div", { cls: "row", style: "justify-content:space-between" }, [h("div", {}, [h("h2", { text: "Hit rate at every cache size" }), h("p", { cls: "sub", text: mode === "compare" ? "One pass over each workload gives every size at once." : "One pass over the trace gives every size at once. Dots mark the sizes in the table." })])]);
+    var ctl = h("div", { cls: "row" });
+    var bl = h("button", { type: "button", "aria-pressed": String(state.log), text: "Log scale" }), bs = h("button", { type: "button", "aria-pressed": String(state.shortcut), text: "Show shortcut" });
+    bl.addEventListener("click", function () { state.log = !state.log; bl.setAttribute("aria-pressed", String(state.log)); draw(); });
+    bs.addEventListener("click", function () { state.shortcut = !state.shortcut; bs.setAttribute("aria-pressed", String(state.shortcut)); draw(); });
+    ctl.appendChild(bl); if (mode === "compare") ctl.appendChild(bs);
+    head.appendChild(ctl); card.appendChild(head);
+    var host = h("div", { cls: "chart", style: "margin-top:8px" }), leg = h("div"); card.appendChild(host); card.appendChild(leg);
+    function draw() {
+      var series = [], items = [];
+      if (mode === "compare") {
+        W.forEach(function (w, k) { series.push({ name: w.label + " (exact)", short: w.label, color: ser[k], y: w.curve.peak }); items.push({ name: w.label, color: ser[k] }); });
+        if (state.shortcut) W.forEach(function (w, k) { series.push({ name: w.label + " (shortcut)", color: ser[k], dash: true, y: w.curve.now, noMarkers: true }); items.push({ name: w.label + " shortcut", color: ser[k], dash: true }); });
+      } else {
+        var w = W[0];
+        series.push({ name: "Exact (peak distance)", short: "Exact", color: ser[0], y: w.curve.peak });
+        series.push({ name: "Shortcut (distance now)", short: "Shortcut", color: ser[1], dash: true, y: w.curve.now, noMarkers: true });
+        items.push({ name: "Exact: peak distance", color: ser[0] }); items.push({ name: "Shortcut: distance measured now", color: ser[1], dash: true });
+      }
+      var vl = [], hl = [{ y: state.target, label: "target " + state.target + "%" }];
+      if (mode !== "validate") { var p = need(W[0], state.target, false); if (p != null && mode !== "compare") vl.push({ x: p, label: bytes(p + base), color: "var(--s1)" }); }
+      chart(host, {
+        series: series, xs: DATA.curveCaps, yMax: 100, yFmt: function (v) { return v.toFixed(0) + "%"; }, log: state.log, vlines: vl, hlines: mode === "validate" ? [] : hl,
+        markers: DATA.grid.map(function (c) { return { x: c }; }), label: "Hit rate against cache size",
+        tipRows: function (i) { return series.map(function (se) { return { name: se.name, color: se.color, dash: se.dash, val: pct(se.y[i], 2) }; }); }
+      });
+      leg.innerHTML = ""; leg.appendChild(legend(items));
+    }
+    redraw.push(draw); resizers.push(draw); draw();
+    // table view: every value the chart shows is also here
+    var rows = DATA.grid.map(function (c, i) {
+      if (mode === "compare") return [mem(c), pct(W[0].table[i].peak), pct(W[1].table[i].peak), (W[1].table[i].peak - W[0].table[i].peak >= 0 ? "+" : "−") + Math.abs(W[1].table[i].peak - W[0].table[i].peak).toFixed(2) + " pts"];
+      var t = W[0].table[i]; return [mem(c), pct(t.peak), pct(t.now), (t.now - t.peak).toFixed(2) + " pts"];
+    });
+    var head2 = mode === "compare" ? ["Memory", W[0].label, W[1].label, "B minus A"] : [base ? "maxmemory" : "Capacity", "Exact hit rate", "Shortcut says", "Overstated by"];
+    var det = h("details", { open: "" }, [h("summary", { text: "Table view" }), table(head2, rows)]);
+    card.appendChild(det);
+    return card;
+  }
+
+  function impactSection() {
+    var card = h("section", { cls: "card" });
+    var anyDelta = W.some(function (w) { return w.stats.deletes + w.stats.expired > 0; });
+    card.appendChild(h("h2", { text: "What deletes and expiry do to the estimate" }));
+    card.appendChild(h("p", { cls: "sub", text: "The usual shortcut measures an item's distance now. A deleted or expired item already pushed others out of the cache before it went away, so the shortcut overstates the hit rate. Peak distance accounts for that." }));
+    if (!anyDelta) { card.appendChild(h("p", { text: "No live key was deleted or expired in this log, so the two methods agree." })); return card; }
+    var host = h("div", { cls: "chart", style: "margin-top:8px" }); card.appendChild(host);
+    var yMax = 1;
+    W.forEach(function (w) { w.curve.now.forEach(function (v, i) { yMax = Math.max(yMax, v - w.curve.peak[i]); }); });
+    yMax = Math.ceil(yMax * 1.1 * 2) / 2;
+    function draw() {
+      var series = W.map(function (w, k) { return { name: mode === "compare" ? w.label : "Shortcut minus exact", short: mode === "compare" ? w.label : "", color: ser[k], y: w.curve.now.map(function (v, i) { return Math.max(0, v - w.curve.peak[i]); }), noMarkers: true }; });
+      chart(host, { series: series, xs: DATA.curveCaps, yMax: yMax, yFmt: function (v) { return v.toFixed(1); }, log: state.log, label: "Hit-rate overstatement by the shortcut, in percentage points",
+        tipRows: function (i) { return series.map(function (se) { return { name: se.name, color: se.color, val: se.y[i].toFixed(2) + " pts" }; }); } });
+    }
+    redraw.push(draw); resizers.push(draw); draw();
+    if (mode === "compare") card.appendChild(legend(W.map(function (w, k) { return { name: w.label, color: ser[k] }; })));
+    else card.appendChild(h("p", { cls: "sub", text: "Vertical axis: percentage points the shortcut overstates the hit rate by, at each cache size." }));
+    var tiles = h("div", { cls: "tiles" });
+    W.forEach(function (w) {
+      var g = w.gap, pre = mode === "compare" ? w.label + ": " : "";
+      tiles.appendChild(tile(pre + "Worst overstatement", g.maxPts.toFixed(2) + " pts", g.maxPts > 0 ? "at " + bytes(g.atCap + base) + ": really " + pct(g.peakHit) + ", shortcut " + pct(g.nowHit) : "none", g.maxPts >= 1 ? "warn" : ""));
+      tiles.appendChild(tile(pre + "Reads where the methods differ", pct(g.affectedPct, 1), num(w.stats.deletes) + " deletes · " + num(w.stats.expired) + " expiries"));
+      if (w.gen.ended) tiles.appendChild(tile(pre + "Written, never read", pct(100 * w.gen.endedUnread / w.gen.ended, 1), "of " + num(w.gen.ended) + " objects deleted, expired or overwritten (" + pct(w.gen.endedBytes ? 100 * w.gen.endedUnreadBytes / w.gen.endedBytes : 0, 1) + " of their bytes)"));
+    });
+    card.appendChild(tiles);
+    return card;
+  }
+
+  function validationSection() {
+    var v = DATA.validation; if (!v) return null;
+    var card = h("section", { cls: "card" });
+    card.appendChild(h("h2", { text: "Research validation: brute force vs shortcut vs peak distance" }));
+    card.appendChild(h("p", { cls: "sub", text: "Brute force simulates one real LRU cache per size and replays the same events. A method is wrong on a read when it disagrees with that cache about hit or miss. Sizes below the largest item are outside the model." + (v.truncated ? " The trace was cut by --max-events." : "") }));
+    var d = 100 / (v.allReads || 1);
+    card.appendChild(table(["Capacity", "Brute force", "Peak distance", "Shortcut", "Peak wrong", "Shortcut wrong"], v.caps.map(function (c) {
+      return [bytes(c.cap) + (c.belowLargest ? " (below largest item)" : ""), pct(c.truth, 3), pct(c.peak, 3), pct(c.now, 3), num(c.badPeak), num(c.badNow)];
+    })));
+    return card;
+  }
+
+  function factsSection() {
+    var card = h("section", { cls: "card" });
+    card.appendChild(h("h2", { text: "Workload facts and model" }));
+    var grid = h("div", { cls: "tiles" });
+    W.forEach(function (w) {
+      var st = w.stats, dl = h("dl");
+      [["Format", w.format], ["Events", num(st.events) + " over " + st.spanSeconds.toFixed(0) + " s of log time"], ["Reads", num(st.reads) + " (" + pct(100 * (st.reads - st.liveReads) / st.reads, 2) + " of keys not live)"],
+       ["Writes / deletes / expiries", num(st.writes) + " / " + num(st.deletes) + " / " + num(st.expired)], ["Live data, peak", num(st.maxLiveItems) + " keys · " + bytes(st.maxLiveBytes)],
+       ["Largest item", bytes(st.largest)], ["Item size model", w.sizeModel], ["Analysed in", st.seconds.toFixed(2) + " s"]].forEach(function (r) { dl.appendChild(h("dt", { text: r[0] })); dl.appendChild(h("dd", { text: r[1] })); });
+      grid.appendChild(h("div", { cls: "tile", style: "grid-column: 1 / -1" }, [h("div", { cls: "l", text: W.length > 1 ? w.label : "Workload" }), h("div", { cls: "v", text: w.label }), dl]));
+    });
+    card.appendChild(grid);
+    card.appendChild(h("h2", { text: "What the numbers assume", style: "margin-top:20px" }));
+    card.appendChild(h("ul", { cls: "lim" }, [
+      "The cache is a byte-capacity LRU: every use moves the item to the front and items leave from the back until the total fits.",
+      "Deleted and expired items free their memory at once and bring nothing back.",
+      "The events, item sizes and expiry times do not depend on the cache size. If a refill after a miss starts a new TTL, no single-pass method is exact.",
+      "Caches smaller than the largest item are outside the model. Sampled LRU (Redis), LFU and slab allocators (memcached) are approximated, not modelled.",
+      "Reads of keys the log never wrote, or that were deleted or expired, miss at every size. Start Redis captures on an empty cache."
+    ].map(function (t) { return h("li", { text: t }); })));
+    return card;
+  }
+
+  // ---------- page ----------
+  document.getElementById("subtitle").textContent = (mode === "compare" ? "Workload comparison: " + W[0].label + " vs " + W[1].label : mode === "validate" ? "Research validation: " + W[0].label : W[0].label) +
+    " · generated by cachelens " + DATA.version + " · nothing in this file leaves your machine";
+  document.title = "CacheLens: " + W.map(function (w) { return w.label; }).join(" vs ");
+  app.appendChild(heroSection());
+  app.appendChild(curveSection());
+  if (mode === "validate") { var vs = validationSection(); if (vs) app.appendChild(vs); }
+  app.appendChild(impactSection());
+  app.appendChild(factsSection());
+  var ro = window.ResizeObserver ? new ResizeObserver(function () { resizers.forEach(function (f) { f(); }); }) : null; if (ro) ro.observe(app);
+
+  // theme toggle: auto -> light -> dark
+  var tb = document.getElementById("theme"), modes = ["auto", "light", "dark"], mi = 0;
+  try { var saved = localStorage.getItem("cachelens-theme"); if (saved && modes.indexOf(saved) >= 0) mi = modes.indexOf(saved); } catch (e) {}
+  function applyTheme() { if (modes[mi] === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", modes[mi]); tb.textContent = "Theme: " + modes[mi]; }
+  tb.addEventListener("click", function () { mi = (mi + 1) % 3; applyTheme(); try { localStorage.setItem("cachelens-theme", modes[mi]); } catch (e) {} });
+  applyTheme();
+})();
+</script>
+</body>
+</html>

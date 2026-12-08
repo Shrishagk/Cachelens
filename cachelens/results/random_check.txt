@@ -1,0 +1,1 @@
+random traces=5000  (read,capacity) checks=44267767  hwm mismatches=0  drop mismatches=877759 (of which drop missed a real hit: 0)

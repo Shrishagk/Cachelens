@@ -1,0 +1,20 @@
+
+=== workload: shop   (reads counted: replay 175950, sizer 175950; baseline 0.90 MiB)
+ MiB samples | real Redis | predicted  error | naive  error | evicted  lag_ms errors
+   6       5 |     54.79% |    55.50%  +0.71 |  55.50%  +0.71 |  125986     39      0
+   8       5 |     62.30% |    63.40%  +1.10 |  63.40%  +1.10 |  102650     39      0
+  10       5 |     69.01% |    70.10%  +1.09 |  70.10%  +1.09 |   78987     38      0
+  12       5 |     75.03% |    76.15%  +1.12 |  76.16%  +1.13 |   54200     39      0
+  15       5 |     82.09% |    83.31%  +1.22 |  83.31%  +1.22 |   28167     38      0
+  18       5 |     88.14% |    88.76%  +0.62 |  88.76%  +0.62 |    8081     97      0
+   mean absolute error, samples=5: predicted 0.97 pts (max 1.22), naive 0.98 pts (max 1.22)
+
+=== workload: batch   (reads counted: replay 220000, sizer 220000; baseline 0.90 MiB)
+ MiB samples | real Redis | predicted  error | naive  error | evicted  lag_ms errors
+   6       5 |     57.89% |    58.09%  +0.20 |  60.59%  +2.70 |  179649     40      0
+   8       5 |     62.47% |    62.28%  -0.19 |  68.78%  +6.31 |  145832     26      0
+  10       5 |     66.92% |    65.69%  -1.23 |  76.24%  +9.32 |  116500     18      0
+  12       5 |     72.42% |    73.07%  +0.65 |  83.26% +10.84 |   91337     23      0
+  15       5 |     81.25% |    82.11%  +0.86 |  91.47% +10.22 |   62896     24      0
+  18       5 |     88.91% |    89.51%  +0.60 |  97.25%  +8.34 |   37205     13      0
+   mean absolute error, samples=5: predicted 0.62 pts (max 1.23), naive 7.96 pts (max 10.84)

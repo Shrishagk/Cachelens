@@ -1,0 +1,33 @@
+502:C 02 Dec 2026 11:05:44.238 # oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+502:C 02 Dec 2026 11:05:44.238 # Redis version=7.0.15, bits=64, commit=00000000, modified=0, pid=502, just started
+502:C 02 Dec 2026 11:05:44.238 # Configuration loaded
+502:M 02 Dec 2026 11:05:44.238 * monotonic clock: POSIX clock_gettime
+502:M 02 Dec 2026 11:05:44.238 # Warning: Could not create server TCP listening socket ::*:7304: unable to bind socket, errno: 97
+502:M 02 Dec 2026 11:05:44.239 * Running mode=standalone, port=7304.
+502:M 02 Dec 2026 11:05:44.239 # Server initialized
+502:M 02 Dec 2026 11:05:44.239 # WARNING Memory overcommit must be enabled! Without it, a background save or replication may fail under low memory condition. Being disabled, it can can also cause failures without low memory condition, see https://github.com/jemalloc/jemalloc/issues/1328. To fix this issue add 'vm.overcommit_memory = 1' to /etc/sysctl.conf and then reboot or run the command 'sysctl vm.overcommit_memory=1' for this to take effect.
+502:M 02 Dec 2026 11:05:44.239 * Ready to accept connections
+502:M 02 Dec 2026 11:08:16.114 # User requested shutdown...
+502:M 02 Dec 2026 11:08:16.114 * Removing the pid file.
+502:M 02 Dec 2026 11:08:16.114 # Redis is now ready to exit, bye bye...
+618:C 02 Dec 2026 11:08:17.899 # oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+618:C 02 Dec 2026 11:08:17.899 # Redis version=7.0.15, bits=64, commit=00000000, modified=0, pid=618, just started
+618:C 02 Dec 2026 11:08:17.899 # Configuration loaded
+618:M 02 Dec 2026 11:08:17.900 * monotonic clock: POSIX clock_gettime
+618:M 02 Dec 2026 11:08:17.900 # Warning: Could not create server TCP listening socket ::*:7304: unable to bind socket, errno: 97
+618:M 02 Dec 2026 11:08:17.901 * Running mode=standalone, port=7304.
+618:M 02 Dec 2026 11:08:17.901 # Server initialized
+618:M 02 Dec 2026 11:08:17.901 # WARNING Memory overcommit must be enabled! Without it, a background save or replication may fail under low memory condition. Being disabled, it can can also cause failures without low memory condition, see https://github.com/jemalloc/jemalloc/issues/1328. To fix this issue add 'vm.overcommit_memory = 1' to /etc/sysctl.conf and then reboot or run the command 'sysctl vm.overcommit_memory=1' for this to take effect.
+618:M 02 Dec 2026 11:08:17.901 * Ready to accept connections
+218:C 02 Dec 2026 16:55:25.921 # oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+218:C 02 Dec 2026 16:55:25.921 # Redis version=7.0.15, bits=64, commit=00000000, modified=0, pid=218, just started
+218:C 02 Dec 2026 16:55:25.921 # Configuration loaded
+218:M 02 Dec 2026 16:55:25.922 * monotonic clock: POSIX clock_gettime
+218:M 02 Dec 2026 16:55:25.922 # Warning: Could not create server TCP listening socket ::*:7304: unable to bind socket, errno: 97
+218:M 02 Dec 2026 16:55:25.923 * Running mode=standalone, port=7304.
+218:M 02 Dec 2026 16:55:25.923 # Server initialized
+218:M 02 Dec 2026 16:55:25.923 # WARNING Memory overcommit must be enabled! Without it, a background save or replication may fail under low memory condition. Being disabled, it can can also cause failures without low memory condition, see https://github.com/jemalloc/jemalloc/issues/1328. To fix this issue add 'vm.overcommit_memory = 1' to /etc/sysctl.conf and then reboot or run the command 'sysctl vm.overcommit_memory=1' for this to take effect.
+218:M 02 Dec 2026 16:55:25.923 * Ready to accept connections
+218:M 02 Dec 2026 16:57:58.643 # User requested shutdown...
+218:M 02 Dec 2026 16:57:58.644 * Removing the pid file.
+218:M 02 Dec 2026 16:57:58.644 # Redis is now ready to exit, bye bye...

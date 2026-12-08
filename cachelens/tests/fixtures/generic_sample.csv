@@ -1,0 +1,4 @@
+ts,key,op,size,ttl
+0,a,set,100,0
+1,a,get,,
+2,b,get,,

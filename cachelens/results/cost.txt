@@ -1,0 +1,14 @@
+bench: LIVE_KEYS MODE, one run each (see research/bench.cpp)
+curve  live_keys=9396     ns_per_op=327      peak_extra_MB=2.6      bytes_per_live_key=277
+sim1   live_keys=9396     ns_per_op=59       peak_extra_MB=1.1      bytes_per_live_key=120
+sim20  live_keys=9396     ns_per_op=2512     peak_extra_MB=9.5      bytes_per_live_key=998
+curve  live_keys=93990    ns_per_op=631      peak_extra_MB=20.1     bytes_per_live_key=211
+sim1   live_keys=93990    ns_per_op=247      peak_extra_MB=9.3      bytes_per_live_key=97
+sim20  live_keys=93990    ns_per_op=6562     peak_extra_MB=93.4     bytes_per_live_key=979
+curve  live_keys=951556   ns_per_op=1224     peak_extra_MB=184.9    bytes_per_live_key=194
+sim1   live_keys=951556   ns_per_op=352      peak_extra_MB=87.5     bytes_per_live_key=92
+sim20  live_keys=951556   ns_per_op=10101    peak_extra_MB=925.6    bytes_per_live_key=971
+curve  live_keys=3919663  ns_per_op=1744     peak_extra_MB=684.1    bytes_per_live_key=179
+
+redis_sizer shop: 307327 log lines, 60 MB, best of 3 = 0.44 s (692,970 commands/s), peak memory 13 MiB
+redis_sizer batch: 468001 log lines, 125 MB, best of 3 = 0.59 s (795,415 commands/s), peak memory 13 MiB

@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CacheLens report</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
+  --ring: rgba(11,11,11,.10); --s1: #257de0; --s2: #f47230; --good: #006c10; --warn: #b36b00; --bad: #c0282a; --wash: rgba(11,11,11,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --axis: #474747;
+    --ring: rgba(255,255,255,.10); --s1: #338ced; --s2: #e76624; --good: #53c556; --warn: #fbb315; --bad: #eb6263; --wash: rgba(255,255,255,.06);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --axis: #474747;
+  --ring: rgba(255,255,255,.10); --s1: #338ced; --s2: #e76624; --good: #53c556; --warn: #fbb315; --bad: #eb6263; --wash: rgba(255,255,255,.06);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+h1 { font-size: 20px; margin: 0; font-weight: 650; }
+h2 { font-size: 16px; margin: 0 0 4px; font-weight: 650; }
+.sub { color: var(--ink2); font-size: 13px; margin: 2px 0 0; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+.hero { font-size: 56px; line-height: 1.05; font-weight: 650; margin: 8px 0 4px; letter-spacing: -0.02em; }
+.herolabel { color: var(--ink2); font-size: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 16px; }
+.tile { border: 1px solid var(--ring); border-radius: 10px; padding: 12px 14px; }
+.tile .l { color: var(--ink2); font-size: 12.5px; }
+.tile .v { font-size: 22px; font-weight: 600; margin-top: 2px; }
+.tile .n { color: var(--ink2); font-size: 12.5px; margin-top: 2px; }
+.good { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+input[type=number], button, select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 4px 8px; }
+input[type=number] { width: 84px; }
+button { cursor: pointer; } button:hover { background: var(--wash); }
+button[aria-pressed=true] { background: var(--wash); border-color: var(--ink2); font-weight: 600; }
+label { color: var(--ink2); font-size: 13px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink2); margin: 8px 0 0; }
+.legend i { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.chart svg:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; border-radius: 6px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.14); white-space: nowrap; z-index: 2; display: none; }
+.tip .h { color: var(--ink2); margin-bottom: 4px; }
+.tip .r { display: flex; align-items: center; gap: 8px; } .tip .r b { font-weight: 650; } .tip .r span.k { color: var(--ink2); }
+.tip .r i { width: 14px; border-top: 2px solid; display: inline-block; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; } th { color: var(--ink2); font-weight: 500; }
+details summary { cursor: pointer; color: var(--ink2); font-size: 13px; margin-top: 12px; }
+.tablewrap { overflow-x: auto; }
+ul.lim { margin: 8px 0 0; padding-left: 20px; color: var(--ink2); font-size: 13.5px; } ul.lim li { margin: 3px 0; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-size: 13.5px; margin: 8px 0 0; } dt { color: var(--ink2); } dd { margin: 0; }
+@media (max-width: 560px) { .hero { font-size: 40px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>CacheLens</h1><p class="sub" id="subtitle"></p></div>
+    <button id="theme" type="button" aria-label="Switch colour theme">Theme: auto</button>
+  </header>
+  <div id="app"></div>
+</main>
+<script>
+"use strict";
+var DATA = __CACHELENS_DATA__;
+(function () {
+  var NS = "http://www.w3.org/2000/svg", MIB = 1048576;
+  var W = DATA.workloads, base = DATA.baseline || 0, mode = DATA.mode;
+  var app = document.getElementById("app");
+
+  // ---------- helpers ----------
+  function h(tag, props, kids) {
+    var e = document.createElement(tag), k;
+    for (k in (props || {})) { if (k === "text") e.textContent = props[k]; else if (k === "cls") e.className = props[k]; else e.setAttribute(k, props[k]); }
+    (kids || []).forEach(function (c) { if (c != null) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function s(tag, attrs, parent) { var e = document.createElementNS(NS, tag), k; for (k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+  function bytes(b) {
+    var u = ["B", "KiB", "MiB", "GiB", "TiB"], i = 0, a = Math.abs(b);
+    while (a >= 1024 && i < 4) { a /= 1024; i++; }
+    var v = b / Math.pow(1024, i);
+    return (i === 0 ? v.toFixed(0) : Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2)) + " " + u[i];
+  }
+  function num(n) { return Math.round(n).toLocaleString("en-US"); }
+  function pct(v, d) { return v.toFixed(d == null ? 2 : d) + "%"; }
+  function mem(cap) { return bytes(cap + base); }
+  var ser = [ "var(--s1)", "var(--s2)" ];
+
+  // smallest capacity whose curve value reaches `target` (interpolated between curve points)
+  function fromCurve(ys, target) {
+    var c = DATA.curveCaps;
+    for (var i = 0; i < ys.length; i++) if (ys[i] >= target) {
+      if (i === 0) return c[0];
+      var f = ys[i] === ys[i - 1] ? 1 : (target - ys[i - 1]) / (ys[i] - ys[i - 1]);
+      return c[i - 1] + f * (c[i] - c[i - 1]);
+    }
+    return null;
+  }
+  function hitAt(ys, cap) {
+    var c = DATA.curveCaps; if (cap <= c[0]) return ys[0]; if (cap >= c[c.length - 1]) return ys[ys.length - 1];
+    var lo = 0, hi = c.length - 1; while (hi - lo > 1) { var m = (lo + hi) >> 1; if (c[m] <= cap) lo = m; else hi = m; }
+    var f = (cap - c[lo]) / (c[hi] - c[lo]); return ys[lo] + f * (ys[hi] - ys[lo]);
+  }
+
+  // ---------- line chart with crosshair, tooltip, keyboard ----------
+  // cfg: series [{name, color, dash, y[]}], xs[], yMax, yFmt, vlines [{x,label}], hlines [{y,label}], markers [{x}], tipRows(i)->[{name,color,dash,val}], label
+  function chart(host, cfg) {
+    host.innerHTML = "";
+    var width = Math.max(300, host.clientWidth || 800), height = cfg.height || 340;
+    var m = { l: 46, r: width > 620 ? 118 : 14, t: 14, b: 38 };
+    var svg = s("svg", { viewBox: "0 0 " + width + " " + height, role: "img", tabindex: 0, "aria-label": cfg.label }, host);
+    var xs = cfg.xs, n = xs.length, log = cfg.log;
+    var x0 = log ? Math.log(xs[0]) : xs[0], x1 = log ? Math.log(xs[n - 1]) : xs[n - 1];
+    function X(v) { return m.l + ((log ? Math.log(v) : v) - x0) / (x1 - x0) * (width - m.l - m.r); }
+    function Y(v) { return height - m.b - v / cfg.yMax * (height - m.t - m.b); }
+    var i, g;
+    // y grid
+    for (i = 0; i <= 4; i++) {
+      var yv = cfg.yMax * i / 4, yy = Y(yv);
+      s("line", { x1: m.l, x2: width - m.r, y1: yy, y2: yy, style: "stroke:var(" + (i === 0 ? "--axis" : "--grid") + ");stroke-width:1" }, svg);
+      var t = s("text", { x: m.l - 8, y: yy + 4, "text-anchor": "end", style: "fill:var(--ink2);font-size:11.5px;font-variant-numeric:tabular-nums" }, svg); t.textContent = cfg.yFmt(yv);
+    }
+    // x ticks
+    var ticks = [], lo = xs[0] + base, hi = xs[n - 1] + base;
+    if (log) { for (var p = Math.floor(Math.log2(Math.max(lo, 1))); Math.pow(2, p) <= hi; p++) if (Math.pow(2, p) >= lo) ticks.push(Math.pow(2, p) - base); }
+    else { var step = Math.pow(10, Math.floor(Math.log10((hi - lo) / 5))), r = (hi - lo) / 5 / step; step *= r > 5 ? 10 : r > 2 ? 5 : r > 1 ? 2 : 1; for (var v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v - base); }
+    var every = Math.ceil(ticks.length / Math.max(2, Math.floor((width - m.l - m.r) / 64)));
+    ticks.forEach(function (tk, j) {
+      if (tk < xs[0] || tk > xs[n - 1] || j % every) return;
+      var tt = s("text", { x: X(tk), y: height - m.b + 16, "text-anchor": "middle", style: "fill:var(--ink2);font-size:11.5px" }, svg); tt.textContent = bytes(tk + base);
+    });
+    var xt = s("text", { x: m.l + (width - m.l - m.r) / 2, y: height - 4, "text-anchor": "middle", style: "fill:var(--ink2);font-size:12px" }, svg);
+    xt.textContent = (base ? "Redis maxmemory" : "Cache capacity") + (log ? " (log scale)" : "");
+    // reference lines
+    (cfg.hlines || []).forEach(function (hl) {
+      s("line", { x1: m.l, x2: width - m.r, y1: Y(hl.y), y2: Y(hl.y), style: "stroke:var(--ink2);stroke-width:1;stroke-dasharray:2 4" }, svg);
+      var lt = s("text", { x: m.l + 4, y: Y(hl.y) - 5, style: "fill:var(--ink2);font-size:11.5px" }, svg); lt.textContent = hl.label;
+    });
+    (cfg.vlines || []).forEach(function (vl) {
+      if (vl.x < xs[0] || vl.x > xs[n - 1]) return;
+      s("line", { x1: X(vl.x), x2: X(vl.x), y1: m.t, y2: height - m.b, style: "stroke:" + (vl.color || "var(--ink2)") + ";stroke-width:1.5;stroke-dasharray:4 3" }, svg);
+      var vt = s("text", { x: X(vl.x) + 5, y: m.t + 12, style: "fill:var(--ink);font-size:11.5px;font-weight:600" }, svg); vt.textContent = vl.label;
+    });
+    // series
+    cfg.series.forEach(function (se) {
+      var d = ""; for (i = 0; i < n; i++) d += (i ? "L" : "M") + X(xs[i]).toFixed(1) + " " + Y(se.y[i]).toFixed(1);
+      s("path", { d: d, fill: "none", style: "stroke:" + se.color + ";stroke-width:2;stroke-linejoin:round;stroke-linecap:round" + (se.dash ? ";stroke-dasharray:6 4" : "") }, svg);
+    });
+    // grid-size markers on the first series
+    (cfg.markers || []).forEach(function (mk) {
+      if (mk.x < xs[0] || mk.x > xs[n - 1]) return;
+      cfg.series.forEach(function (se) {
+        if (se.noMarkers) return;
+        s("circle", { cx: X(mk.x), cy: Y(hitAtSeries(se, mk.x)), r: 4, style: "fill:" + se.color + ";stroke:var(--surface);stroke-width:2" }, svg);
+      });
+    });
+    function hitAtSeries(se, cap) { return hitAt(se.y, cap); }
+    // direct labels at the right edge, only when they do not collide; the legend always carries identity
+    if (m.r > 100 && cfg.series.length <= 4) {
+      var ends = cfg.series.map(function (se) { return Y(se.y[n - 1]); }), ok = true;
+      for (i = 1; i < ends.length; i++) for (var j = 0; j < i; j++) if (Math.abs(ends[i] - ends[j]) < 15) ok = false;
+      if (ok) cfg.series.forEach(function (se, k) {
+        if (se.short === "") return;
+        var lt = s("text", { x: width - m.r + 8, y: ends[k] + 4, style: "fill:var(--ink);font-size:12px" }, svg); lt.textContent = se.short || se.name;
+      });
+    }
+    // hover layer
+    var cross = s("line", { y1: m.t, y2: height - m.b, style: "stroke:var(--ink2);stroke-width:1;display:none" }, svg), dots = cfg.series.map(function (se) {
+      return s("circle", { r: 4.5, style: "display:none;fill:" + se.color + ";stroke:var(--surface);stroke-width:2" }, svg);
+    });
+    var tip = h("div", { cls: "tip", role: "status" }); host.appendChild(tip);
+    var cur = -1;
+    function show(idx) {
+      cur = Math.max(0, Math.min(n - 1, idx));
+      var px = X(xs[cur]); cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.style.display = "";
+      cfg.series.forEach(function (se, k) { dots[k].setAttribute("cx", px); dots[k].setAttribute("cy", Y(se.y[cur])); dots[k].style.display = ""; });
+      tip.innerHTML = ""; tip.appendChild(h("div", { cls: "h", text: bytes(xs[cur] + base) + (base ? " maxmemory" : " of cache") }));
+      cfg.tipRows(cur).forEach(function (row) {
+        var line = h("i"); line.style.borderTopColor = row.color; if (row.dash) line.style.borderTopStyle = "dashed";
+        tip.appendChild(h("div", { cls: "r" }, [line, h("b", { text: row.val }), h("span", { cls: "k", text: row.name })]));
+      });
+      tip.style.display = "block";
+      var scale = host.clientWidth / width, tx = px * scale + 14, tw = tip.offsetWidth;
+      if (tx + tw > host.clientWidth) tx = px * scale - tw - 14;
+      tip.style.left = Math.max(0, tx) + "px"; tip.style.top = "24px";
+    }
+    function hide() { cross.style.display = "none"; dots.forEach(function (d) { d.style.display = "none"; }); tip.style.display = "none"; }
+    function idxAt(clientX) {
+      var rect = svg.getBoundingClientRect(), px = (clientX - rect.left) * width / rect.width, best = 0, bd = 1e18;
+      for (var q = 0; q < n; q++) { var dd = Math.abs(X(xs[q]) - px); if (dd < bd) { bd = dd; best = q; } }
+      return best;
+    }
+    svg.addEventListener("pointermove", function (e) { show(idxAt(e.clientX)); });
+    svg.addEventListener("pointerleave", hide);
+    svg.addEventListener("blur", hide);
+    svg.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight") { show((cur < 0 ? 0 : cur) + (e.shiftKey ? 10 : 2)); e.preventDefault(); }
+      else if (e.key === "ArrowLeft") { show((cur < 0 ? n - 1 : cur) - (e.shiftKey ? 10 : 2)); e.preventDefault(); }
+      else if (e.key === "Escape") hide();
+    });
+  }
+
+  function legend(items) {
+    var d = h("div", { cls: "legend" });
+    items.forEach(function (it) { var i = h("i"); i.style.borderTopColor = it.color; if (it.dash) i.style.borderTopStyle = "dashed"; d.appendChild(h("span", {}, [i, it.name])); });
+    return d;
+  }
+  function tile(label, value, note, cls) { return h("div", { cls: "tile" }, [h("div", { cls: "l", text: label }), h("div", { cls: "v " + (cls || ""), text: value }), note ? h("div", { cls: "n", text: note }) : null]); }
+  function table(head, rows) {
+    var t = h("table"), tr = h("tr"); head.forEach(function (c) { tr.appendChild(h("th", { text: c })); }); t.appendChild(h("thead", {}, [tr]));
+    var tb = h("tbody"); rows.forEach(function (r) { var q = h("tr"); r.forEach(function (c) { q.appendChild(h("td", { text: c })); }); tb.appendChild(q); }); t.appendChild(tb);
+    return h("div", { cls: "tablewrap" }, [t]);
+  }
+
+  // ---------- sections ----------
+  var state = { log: true, shortcut: false, target: DATA.target != null ? DATA.target : 95 };
+  var redraw = [], resizers = [];
+
+  function heroSection() {
+    var card = h("section", { cls: "card" }), out = h("div"); card.appendChild(out);
+    function draw() {
+      var hadFocus = document.activeElement && document.activeElement.id === "target";
+      out.innerHTML = "";
+      var t = state.target;
+      if (mode === "validate" && DATA.validation) {
+        var v = DATA.validation, bad = 0, bn = 0, checks = 0, over = 0;
+        v.caps.forEach(function (c) { if (!c.belowLargest) { bad += c.badPeak; bn += c.badNow; over += c.nowOverstates; checks += v.liveReads; } });
+        out.appendChild(h("div", { cls: "herolabel", text: "Peak distance vs a real LRU cache simulated at " + v.caps.length + " sizes" }));
+        out.appendChild(h("div", { cls: "hero " + (bad ? "bad" : "good"), text: (bad ? "✗ " : "✓ ") + num(bad) + " wrong" }));
+        out.appendChild(h("div", { cls: "herolabel", text: (bad ? "Mismatch: peak distance disagrees with the brute-force simulation." : "of " + num(checks) + " read-by-read comparisons. Peak distance matched brute force every time.") }));
+        var brute = Math.max(0, v.secWithBrute - v.secOnePass);
+        out.appendChild(h("div", { cls: "tiles" }, [
+          tile("Shortcut wrong", num(bn), num(over) + " of them said hit where the real cache missed", bn ? "warn" : ""),
+          tile("One pass, every size", v.secOnePass.toFixed(2) + " s", num(v.events) + " events"),
+          tile("Brute force, " + v.caps.length + " sizes", brute.toFixed(2) + " s", v.secOnePass > 0 ? (brute / v.secOnePass).toFixed(1) + "x the one pass; grows with each size" : "")
+        ]));
+        return;
+      }
+      var ctl = h("div", { cls: "row" });
+      var inp = h("input", { type: "number", min: "1", max: "100", step: "0.5", value: String(t), id: "target", "aria-label": "Target hit rate in percent" });
+      inp.addEventListener("input", function () { var v = parseFloat(inp.value); if (v > 0 && v <= 100) { state.target = v; redraw.forEach(function (f) { f(); }); } });
+      if (mode === "compare") {
+        var a = W[0], b = W[1], pa = need(a, t, false), pb = need(b, t, false);
+        out.appendChild(h("div", { cls: "herolabel", text: "Memory needed for the target hit rate" }));
+        if (pa != null && pb != null) {
+          var d = pb - pa;
+          out.appendChild(h("div", { cls: "hero", text: (d >= 0 ? "+" : "−") + bytes(Math.abs(d)) }));
+          out.appendChild(h("div", { cls: "herolabel", text: b.label + " needs " + (pa ? Math.abs(100 * d / pa).toFixed(0) + "% " : "") + (d >= 0 ? "more" : "less") + " memory than " + a.label + " for a " + t + "% hit rate." }));
+        } else {
+          out.appendChild(h("div", { cls: "hero", text: "Not reachable" }));
+          out.appendChild(h("div", { cls: "herolabel", text: (pa == null ? a.label : b.label) + " cannot reach " + t + "% at any size (its best possible hit rate is " + pct(pa == null ? a.stats.maxReachable : b.stats.maxReachable, 1) + ")." }));
+        }
+        ctl.appendChild(h("label", { "for": "target", text: "Target hit rate" })); ctl.appendChild(inp); ctl.appendChild(h("span", { cls: "sub", text: "%" }));
+        out.appendChild(h("div", { style: "margin-top:12px" }, [ctl]));
+        out.appendChild(h("div", { cls: "tiles" }, W.map(function (w, k) {
+          var p = need(w, t, false);
+          return tile(w.label, p == null ? "not reachable" : bytes(p + base), "best possible " + pct(w.stats.maxReachable, 1) + " · " + num(w.stats.reads) + " reads");
+        })));
+        return;
+      }
+      var w = W[0], exact = need(w, t, false), sc = need(w, t, true);
+      var approx = !(DATA.target != null && Math.abs(DATA.target - t) < 1e-9 && w.rec);
+      out.appendChild(h("div", { cls: "herolabel", text: "Smallest cache that reaches the target hit rate" }));
+      out.appendChild(h("div", { cls: "hero", text: exact == null ? "Not reachable" : (approx ? "≈ " : "") + bytes(exact + base) }));
+      ctl.appendChild(h("label", { "for": "target", text: "Target hit rate" })); ctl.appendChild(inp); ctl.appendChild(h("span", { cls: "sub", text: "%" }));
+      if (exact == null) out.appendChild(h("div", { cls: "herolabel", text: "No size gets there: reads of keys that are not live always miss, so the best possible hit rate is " + pct(w.stats.maxReachable, 1) + "." }));
+      else if (approx) out.appendChild(h("div", { cls: "herolabel", text: "Worked out in your browser from the curve below (within about 1%); run the CLI with --target for the exact figure." }));
+      out.appendChild(h("div", { style: "margin-top:12px" }, [ctl]));
+      var tiles = h("div", { cls: "tiles" });
+      if (exact != null && sc != null) {
+        var real = hitAt(w.curve.peak, sc), differs = sc < exact * 0.995;
+        tiles.appendChild(tile("The shortcut would say", bytes(sc + base), differs ? "that size really gives " + pct(real, 2) + ", not " + t + "%" : "same as the exact answer", differs ? "warn" : "good"));
+      }
+      var tested = null; w.table.forEach(function (r) { if (tested == null && r.peak >= t) tested = r.cap; });
+      tiles.appendChild(tile("Smallest size on the table below", tested == null ? "none reaches it" : bytes(tested + base), "from the sizes tested in this report"));
+      tiles.appendChild(tile("Best possible hit rate", pct(w.stats.maxReachable, 2), pct(100 - w.stats.maxReachable, 1) + " of reads are of keys that were never live, deleted or expired"));
+      out.appendChild(tiles);
+    }
+    redraw.push(function () { var f = document.activeElement && document.activeElement.id === "target"; draw(); if (f) { var n = document.getElementById("target"); if (n) n.focus(); } }); draw();
+    return card;
+  }
+  function need(w, t, shortcut) {
+    if (w.rec && DATA.target != null && Math.abs(DATA.target - t) < 1e-9) { var v = shortcut ? w.rec.shortcut : w.rec.exact; return v; }
+    return fromCurve(shortcut ? w.curve.now : w.curve.peak, t);
+  }
+
+  function curveSection() {
+    var card = h("section", { cls: "card" });
+    var head = h("div", { cls: "row", style: "justify-content:space-between" }, [h("div", {}, [h("h2", { text: "Hit rate at every cache size" }), h("p", { cls: "sub", text: mode === "compare" ? "One pass over each workload gives every size at once." : "One pass over the trace gives every size at once. Dots mark the sizes in the table." })])]);
+    var ctl = h("div", { cls: "row" });
+    var bl = h("button", { type: "button", "aria-pressed": String(state.log), text: "Log scale" }), bs = h("button", { type: "button", "aria-pressed": String(state.shortcut), text: "Show shortcut" });
+    bl.addEventListener("click", function () { state.log = !state.log; bl.setAttribute("aria-pressed", String(state.log)); draw(); });
+    bs.addEventListener("click", function () { state.shortcut = !state.shortcut; bs.setAttribute("aria-pressed", String(state.shortcut)); draw(); });
+    ctl.appendChild(bl); if (mode === "compare") ctl.appendChild(bs);
+    head.appendChild(ctl); card.appendChild(head);
+    var host = h("div", { cls: "chart", style: "margin-top:8px" }), leg = h("div"); card.appendChild(host); card.appendChild(leg);
+    function draw() {
+      var series = [], items = [];
+      if (mode === "compare") {
+        W.forEach(function (w, k) { series.push({ name: w.label + " (exact)", short: w.label, color: ser[k], y: w.curve.peak }); items.push({ name: w.label, color: ser[k] }); });
+        if (state.shortcut) W.forEach(function (w, k) { series.push({ name: w.label + " (shortcut)", color: ser[k], dash: true, y: w.curve.now, noMarkers: true }); items.push({ name: w.label + " shortcut", color: ser[k], dash: true }); });
+      } else {
+        var w = W[0];
+        series.push({ name: "Exact (peak distance)", short: "Exact", color: ser[0], y: w.curve.peak });
+        series.push({ name: "Shortcut (distance now)", short: "Shortcut", color: ser[1], dash: true, y: w.curve.now, noMarkers: true });
+        items.push({ name: "Exact: peak distance", color: ser[0] }); items.push({ name: "Shortcut: distance measured now", color: ser[1], dash: true });
+      }
+      var vl = [], hl = [{ y: state.target, label: "target " + state.target + "%" }];
+      if (mode !== "validate") { var p = need(W[0], state.target, false); if (p != null && mode !== "compare") vl.push({ x: p, label: bytes(p + base), color: "var(--s1)" }); }
+      chart(host, {
+        series: series, xs: DATA.curveCaps, yMax: 100, yFmt: function (v) { return v.toFixed(0) + "%"; }, log: state.log, vlines: vl, hlines: mode === "validate" ? [] : hl,
+        markers: DATA.grid.map(function (c) { return { x: c }; }), label: "Hit rate against cache size",
+        tipRows: function (i) { return series.map(function (se) { return { name: se.name, color: se.color, dash: se.dash, val: pct(se.y[i], 2) }; }); }
+      });
+      leg.innerHTML = ""; leg.appendChild(legend(items));
+    }
+    redraw.push(draw); resizers.push(draw); draw();
+    // table view: every value the chart shows is also here
+    var rows = DATA.grid.map(function (c, i) {
+      if (mode === "compare") return [mem(c), pct(W[0].table[i].peak), pct(W[1].table[i].peak), (W[1].table[i].peak - W[0].table[i].peak >= 0 ? "+" : "−") + Math.abs(W[1].table[i].peak - W[0].table[i].peak).toFixed(2) + " pts"];
+      var t = W[0].table[i]; return [mem(c), pct(t.peak), pct(t.now), (t.now - t.peak).toFixed(2) + " pts"];
+    });
+    var head2 = mode === "compare" ? ["Memory", W[0].label, W[1].label, "B minus A"] : [base ? "maxmemory" : "Capacity", "Exact hit rate", "Shortcut says", "Overstated by"];
+    var det = h("details", { open: "" }, [h("summary", { text: "Table view" }), table(head2, rows)]);
+    card.appendChild(det);
+    return card;
+  }
+
+  function impactSection() {
+    var card = h("section", { cls: "card" });
+    var anyDelta = W.some(function (w) { return w.stats.deletes + w.stats.expired > 0; });
+    card.appendChild(h("h2", { text: "What deletes and expiry do to the estimate" }));
+    card.appendChild(h("p", { cls: "sub", text: "The usual shortcut measures an item's distance now. A deleted or expired item already pushed others out of the cache before it went away, so the shortcut overstates the hit rate. Peak distance accounts for that." }));
+    if (!anyDelta) { card.appendChild(h("p", { text: "No live key was deleted or expired in this log, so the two methods agree." })); return card; }
+    var host = h("div", { cls: "chart", style: "margin-top:8px" }); card.appendChild(host);
+    var yMax = 1;
+    W.forEach(function (w) { w.curve.now.forEach(function (v, i) { yMax = Math.max(yMax, v - w.curve.peak[i]); }); });
+    yMax = Math.ceil(yMax * 1.1 * 2) / 2;
+    function draw() {
+      var series = W.map(function (w, k) { return { name: mode === "compare" ? w.label : "Shortcut minus exact", short: mode === "compare" ? w.label : "", color: ser[k], y: w.curve.now.map(function (v, i) { return Math.max(0, v - w.curve.peak[i]); }), noMarkers: true }; });
+      chart(host, { series: series, xs: DATA.curveCaps, yMax: yMax, yFmt: function (v) { return v.toFixed(1); }, log: state.log, label: "Hit-rate overstatement by the shortcut, in percentage points",
+        tipRows: function (i) { return series.map(function (se) { return { name: se.name, color: se.color, val: se.y[i].toFixed(2) + " pts" }; }); } });
+    }
+    redraw.push(draw); resizers.push(draw); draw();
+    if (mode === "compare") card.appendChild(legend(W.map(function (w, k) { return { name: w.label, color: ser[k] }; })));
+    else card.appendChild(h("p", { cls: "sub", text: "Vertical axis: percentage points the shortcut overstates the hit rate by, at each cache size." }));
+    var tiles = h("div", { cls: "tiles" });
+    W.forEach(function (w) {
+      var g = w.gap, pre = mode === "compare" ? w.label + ": " : "";
+      tiles.appendChild(tile(pre + "Worst overstatement", g.maxPts.toFixed(2) + " pts", g.maxPts > 0 ? "at " + bytes(g.atCap + base) + ": really " + pct(g.peakHit) + ", shortcut " + pct(g.nowHit) : "none", g.maxPts >= 1 ? "warn" : ""));
+      tiles.appendChild(tile(pre + "Reads where the methods differ", pct(g.affectedPct, 1), num(w.stats.deletes) + " deletes · " + num(w.stats.expired) + " expiries"));
+      if (w.gen.ended) tiles.appendChild(tile(pre + "Written, never read", pct(100 * w.gen.endedUnread / w.gen.ended, 1), "of " + num(w.gen.ended) + " objects deleted, expired or overwritten (" + pct(w.gen.endedBytes ? 100 * w.gen.endedUnreadBytes / w.gen.endedBytes : 0, 1) + " of their bytes)"));
+    });
+    card.appendChild(tiles);
+    return card;
+  }
+
+  function validationSection() {
+    var v = DATA.validation; if (!v) return null;
+    var card = h("section", { cls: "card" });
+    card.appendChild(h("h2", { text: "Research validation: brute force vs shortcut vs peak distance" }));
+    card.appendChild(h("p", { cls: "sub", text: "Brute force simulates one real LRU cache per size and replays the same events. A method is wrong on a read when it disagrees with that cache about hit or miss. Sizes below the largest item are outside the model." + (v.truncated ? " The trace was cut by --max-events." : "") }));
+    var d = 100 / (v.allReads || 1);
+    card.appendChild(table(["Capacity", "Brute force", "Peak distance", "Shortcut", "Peak wrong", "Shortcut wrong"], v.caps.map(function (c) {
+      return [bytes(c.cap) + (c.belowLargest ? " (below largest item)" : ""), pct(c.truth, 3), pct(c.peak, 3), pct(c.now, 3), num(c.badPeak), num(c.badNow)];
+    })));
+    return card;
+  }
+
+  function factsSection() {
+    var card = h("section", { cls: "card" });
+    card.appendChild(h("h2", { text: "Workload facts and model" }));
+    var grid = h("div", { cls: "tiles" });
+    W.forEach(function (w) {
+      var st = w.stats, dl = h("dl");
+      [["Format", w.format], ["Events", num(st.events) + " over " + st.spanSeconds.toFixed(0) + " s of log time"], ["Reads", num(st.reads) + " (" + pct(100 * (st.reads - st.liveReads) / st.reads, 2) + " of keys not live)"],
+       ["Writes / deletes / expiries", num(st.writes) + " / " + num(st.deletes) + " / " + num(st.expired)], ["Live data, peak", num(st.maxLiveItems) + " keys · " + bytes(st.maxLiveBytes)],
+       ["Largest item", bytes(st.largest)], ["Item size model", w.sizeModel], ["Analysed in", st.seconds.toFixed(2) + " s"]].forEach(function (r) { dl.appendChild(h("dt", { text: r[0] })); dl.appendChild(h("dd", { text: r[1] })); });
+      grid.appendChild(h("div", { cls: "tile", style: "grid-column: 1 / -1" }, [h("div", { cls: "l", text: W.length > 1 ? w.label : "Workload" }), h("div", { cls: "v", text: w.label }), dl]));
+    });
+    card.appendChild(grid);
+    card.appendChild(h("h2", { text: "What the numbers assume", style: "margin-top:20px" }));
+    card.appendChild(h("ul", { cls: "lim" }, [
+      "The cache is a byte-capacity LRU: every use moves the item to the front and items leave from the back until the total fits.",
+      "Deleted and expired items free their memory at once and bring nothing back.",
+      "The events, item sizes and expiry times do not depend on the cache size. If a refill after a miss starts a new TTL, no single-pass method is exact.",
+      "Caches smaller than the largest item are outside the model. Sampled LRU (Redis), LFU and slab allocators (memcached) are approximated, not modelled.",
+      "Reads of keys the log never wrote, or that were deleted or expired, miss at every size. Start Redis captures on an empty cache."
+    ].map(function (t) { return h("li", { text: t }); })));
+    return card;
+  }
+
+  // ---------- page ----------
+  document.getElementById("subtitle").textContent = (mode === "compare" ? "Workload comparison: " + W[0].label + " vs " + W[1].label : mode === "validate" ? "Research validation: " + W[0].label : W[0].label) +
+    " · generated by cachelens " + DATA.version + " · nothing in this file leaves your machine";
+  document.title = "CacheLens: " + W.map(function (w) { return w.label; }).join(" vs ");
+  app.appendChild(heroSection());
+  app.appendChild(curveSection());
+  if (mode === "validate") { var vs = validationSection(); if (vs) app.appendChild(vs); }
+  app.appendChild(impactSection());
+  app.appendChild(factsSection());
+  var ro = window.ResizeObserver ? new ResizeObserver(function () { resizers.forEach(function (f) { f(); }); }) : null; if (ro) ro.observe(app);
+
+  // theme toggle: auto -> light -> dark
+  var tb = document.getElementById("theme"), modes = ["auto", "light", "dark"], mi = 0;
+  try { var saved = localStorage.getItem("cachelens-theme"); if (saved && modes.indexOf(saved) >= 0) mi = modes.indexOf(saved); } catch (e) {}
+  function applyTheme() { if (modes[mi] === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", modes[mi]); tb.textContent = "Theme: " + modes[mi]; }
+  tb.addEventListener("click", function () { mi = (mi + 1) % 3; applyTheme(); try { localStorage.setItem("cachelens-theme", modes[mi]); } catch (e) {} });
+  applyTheme();
+})();
+</script>
+</body>
+</html>

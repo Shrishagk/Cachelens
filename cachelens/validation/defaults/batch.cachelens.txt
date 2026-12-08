@@ -1,0 +1,34 @@
+CacheLens 0.1.0
+
+workload: batch.monitor.log  (redis format, 468,000 events in 150.0 s of log time, analysed in 1.25 s)
+  reads 220,000 | writes 104,000 | deletes 84,000 | expiries 0
+  reads of keys that were not live (never written here, deleted or expired): 0.00%  -> these miss at any size; best possible hit rate 100.00%
+  live data: up to 26,000 keys / 22.6 MiB; 20,000 keys / 16.3 MiB at the end of the log
+  item size model: Redis 7.0 / jemalloc string-key footprint (checked once, about 2% low)
+  note: 1 lines could not be parsed and were skipped
+
+1. Hit rate at every cache size (exact byte-capacity LRU, one pass)
+
+         memory      hit rate   shortcut says  overstated by
+       6.00 MiB        58.09%          60.60%       2.50 pts
+       8.00 MiB        62.28%          68.78%       6.50 pts
+       10.0 MiB        65.69%          76.25%      10.55 pts
+       12.0 MiB        73.07%          83.27%      10.20 pts
+       15.0 MiB        82.11%          91.47%       9.37 pts
+       18.0 MiB        89.51%          97.25%       7.74 pts
+
+2. What deletes and expiry do to the estimate
+
+   84,000 deletes and 0 expiries. The usual shortcut (distance measured now) ignores that a deleted or
+   expired item already pushed others out. For 29.92% of reads it gives a different distance than the exact
+   method; at worst it overstates the hit rate by 10.62 points (at 10.1 MiB: really 65.84%, shortcut 76.46%).
+   Objects written and then deleted, expired or overwritten: 84,000; 100.0% of them (100.0% of the bytes) were never read.
+
+3. Memory recommendation for a 80.0% hit rate
+
+   Smallest size that reaches it:        14.2 MiB
+   Smallest tested size on the table:    15.0 MiB
+   The shortcut would say:               11.0 MiB  -> that size really gives 69.53%, not 80.0%
+
+json written to /home/claude/cachelens/validation/defaults/batch.cachelens.json
+dashboard written to /home/claude/cachelens/validation/defaults/batch.report.html

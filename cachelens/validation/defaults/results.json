@@ -1,0 +1,97 @@
+{
+ "batch": {
+  "capture": {
+   "baseline_bytes": 941664,
+   "run": {
+    "workload": "batch",
+    "reads": "220000",
+    "hits": "220000",
+    "hit_pct": "100.0000",
+    "max_lag_ms": "257",
+    "errors": "0"
+   }
+  },
+  "measured": {
+   "6/5": {
+    "workload": "batch",
+    "reads": "220000",
+    "hits": "127519",
+    "hit_pct": "57.9632",
+    "max_lag_ms": "85",
+    "errors": "0",
+    "evicted_keys": 180091
+   },
+   "8/5": {
+    "workload": "batch",
+    "reads": "220000",
+    "hits": "137765",
+    "hit_pct": "62.6205",
+    "max_lag_ms": "77",
+    "errors": "0",
+    "evicted_keys": 145591
+   },
+   "10/5": {
+    "workload": "batch",
+    "reads": "220000",
+    "hits": "147723",
+    "hit_pct": "67.1468",
+    "max_lag_ms": "75",
+    "errors": "0",
+    "evicted_keys": 116469
+   },
+   "12/5": {
+    "workload": "batch",
+    "reads": "220000",
+    "hits": "159299",
+    "hit_pct": "72.4086",
+    "max_lag_ms": "60",
+    "errors": "0",
+    "evicted_keys": 91665
+   },
+   "15/5": {
+    "workload": "batch",
+    "reads": "220000",
+    "hits": "178835",
+    "hit_pct": "81.2886",
+    "max_lag_ms": "74",
+    "errors": "0",
+    "evicted_keys": 62807
+   },
+   "18/5": {
+    "workload": "batch",
+    "reads": "220000",
+    "hits": "195563",
+    "hit_pct": "88.8923",
+    "max_lag_ms": "31",
+    "errors": "0",
+    "evicted_keys": 37263
+   }
+  },
+  "predicted": {
+   "6": [
+    58.0932,
+    60.5959
+   ],
+   "8": [
+    62.2832,
+    68.7841
+   ],
+   "10": [
+    65.6914,
+    76.245
+   ],
+   "12": [
+    73.0677,
+    83.2668
+   ],
+   "15": [
+    82.1068,
+    91.4723
+   ],
+   "18": [
+    89.5132,
+    97.2536
+   ]
+  }
+ }
+}
